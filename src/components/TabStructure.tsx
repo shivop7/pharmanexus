@@ -221,19 +221,21 @@ export default function TabStructure({
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
         {/* Left Column: 2D Skeletal Structure Image */}
-        <div className="h-[380px] bg-white border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-xl relative overflow-hidden">
-          <div className="absolute top-3 left-3 bg-slate-100/80 backdrop-blur text-[9px] text-slate-600 px-2.5 py-1 rounded-full border border-slate-200 font-mono font-bold uppercase tracking-wider">
+        <div className="h-[380px] bg-slate-900/20 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-xl relative overflow-hidden">
+          <div className="absolute top-3 left-3 bg-slate-900/80 backdrop-blur text-[9px] text-slate-300 px-2.5 py-1 rounded-full border border-slate-800 font-mono font-bold uppercase tracking-wider">
             2D Skeletal Formula
           </div>
           
           <div className="flex-1 flex items-center justify-center w-full mt-4">
             {isStructureValid ? (
-              <img
-                src={`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${cid}/PNG`}
-                alt={`${genericName} 2D Structure`}
-                referrerPolicy="no-referrer"
-                className="max-h-52 object-contain mix-blend-multiply transition-all duration-300 hover:scale-[1.05]"
-              />
+              <div className="structure-img-wrapper">
+                <img
+                  src={`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${cid}/PNG`}
+                  alt={`${genericName} 2D Structure`}
+                  referrerPolicy="no-referrer"
+                  className="max-h-44 object-contain mix-blend-multiply transition-all duration-300 hover:scale-[1.05]"
+                />
+              </div>
             ) : (
               <div className="text-slate-400 text-xs font-mono text-center">
                 2D Skeletal Formula Not Available
@@ -242,7 +244,7 @@ export default function TabStructure({
           </div>
 
           <div className="text-center mt-2 flex flex-col items-center">
-            <span className="text-xs font-bold text-slate-800 font-sans tracking-wide">
+            <span className="text-xs font-bold text-slate-200 font-sans tracking-wide">
               {genericName}
             </span>
             <span className="text-[10px] font-mono text-slate-400">

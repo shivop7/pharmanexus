@@ -693,51 +693,55 @@ export default function CompareDrugs() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               
               {/* Structure A */}
-              <div className="bg-white border border-slate-850 rounded-2xl p-6 flex flex-col items-center justify-between shadow-xl relative overflow-hidden h-[340px]">
-                <div className="absolute top-3 left-3 bg-slate-100 text-[10px] text-slate-600 px-3 py-1 rounded-full border border-slate-200 font-mono font-bold">
+              <div className="bg-slate-900/20 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-xl relative overflow-hidden h-[340px]">
+                <div className="absolute top-3 left-3 bg-slate-900/80 backdrop-blur text-[10px] text-slate-300 px-3 py-1 rounded-full border border-slate-800 font-mono font-bold">
                   2D Structural Formula A
                 </div>
                 
                 <div className="flex-1 flex items-center justify-center w-full mt-6">
                   {drugA.overview.cid && drugA.overview.cid !== "Data not available" ? (
-                    <img
-                      src={`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${drugA.overview.cid}/PNG`}
-                      alt={`${drugA.overview.genericName} 2D skeletal formula`}
-                      className="max-h-48 object-contain mix-blend-multiply transition-transform hover:scale-105"
-                      referrerPolicy="no-referrer"
-                    />
+                    <div className="bg-white rounded-lg p-2.5 inline-block">
+                      <img
+                        src={`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${drugA.overview.cid}/PNG`}
+                        alt={`${drugA.overview.genericName} 2D skeletal formula`}
+                        className="max-h-40 object-contain mix-blend-multiply transition-transform hover:scale-105"
+                        referrerPolicy="no-referrer"
+                      />
+                    </div>
                   ) : (
                     <span className="text-xs font-mono text-slate-400">Skeletal view not found in PubChem</span>
                   )}
                 </div>
 
                 <div className="text-center mt-3">
-                  <h4 className="text-sm font-bold text-slate-800">{drugA.overview.genericName}</h4>
+                  <h4 className="text-sm font-bold text-slate-200">{drugA.overview.genericName}</h4>
                   <span className="text-[10px] font-mono text-slate-400">PubChem CID: {drugA.overview.cid}</span>
                 </div>
               </div>
 
               {/* Structure B */}
-              <div className="bg-white border border-slate-850 rounded-2xl p-6 flex flex-col items-center justify-between shadow-xl relative overflow-hidden h-[340px]">
-                <div className="absolute top-3 left-3 bg-slate-100 text-[10px] text-slate-600 px-3 py-1 rounded-full border border-slate-200 font-mono font-bold">
+              <div className="bg-slate-900/20 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-xl relative overflow-hidden h-[340px]">
+                <div className="absolute top-3 left-3 bg-slate-900/80 backdrop-blur text-[10px] text-slate-300 px-3 py-1 rounded-full border border-slate-800 font-mono font-bold">
                   2D Structural Formula B
                 </div>
                 
                 <div className="flex-1 flex items-center justify-center w-full mt-6">
                   {drugB.overview.cid && drugB.overview.cid !== "Data not available" ? (
-                    <img
-                      src={`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${drugB.overview.cid}/PNG`}
-                      alt={`${drugB.overview.genericName} 2D skeletal formula`}
-                      className="max-h-48 object-contain mix-blend-multiply transition-transform hover:scale-105"
-                      referrerPolicy="no-referrer"
-                    />
+                    <div className="bg-white rounded-lg p-2.5 inline-block">
+                      <img
+                        src={`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${drugB.overview.cid}/PNG`}
+                        alt={`${drugB.overview.genericName} 2D skeletal formula`}
+                        className="max-h-40 object-contain mix-blend-multiply transition-transform hover:scale-105"
+                        referrerPolicy="no-referrer"
+                      />
+                    </div>
                   ) : (
                     <span className="text-xs font-mono text-slate-400">Skeletal view not found in PubChem</span>
                   )}
                 </div>
 
                 <div className="text-center mt-3">
-                  <h4 className="text-sm font-bold text-slate-800">{drugB.overview.genericName}</h4>
+                  <h4 className="text-sm font-bold text-slate-200">{drugB.overview.genericName}</h4>
                   <span className="text-[10px] font-mono text-slate-400">PubChem CID: {drugB.overview.cid}</span>
                 </div>
               </div>

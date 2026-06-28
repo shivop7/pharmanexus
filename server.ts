@@ -22,6 +22,35 @@ async function startServer() {
     }
   });
 
+  // Helper to generate content with automatic fallback from gemini-3.5-flash to gemini-3.1-flash-lite
+  async function generateWithFallback(params: {
+    contents: any;
+    config?: any;
+  }) {
+    const primaryModel = "gemini-3.5-flash";
+    const fallbackModel = "gemini-3.1-flash-lite";
+    try {
+      console.log(`[AI] Attempting generation with primary model: ${primaryModel}`);
+      return await ai.models.generateContent({
+        model: primaryModel,
+        contents: params.contents,
+        config: params.config,
+      });
+    } catch (err: any) {
+      console.warn(`[AI] Primary model ${primaryModel} failed. Attempting fallback to ${fallbackModel}. Error context:`, err.message || err);
+      try {
+        return await ai.models.generateContent({
+          model: fallbackModel,
+          contents: params.contents,
+          config: params.config,
+        });
+      } catch (fallbackErr: any) {
+        console.error(`[AI] Fallback model ${fallbackModel} also failed:`, fallbackErr.message || fallbackErr);
+        throw fallbackErr;
+      }
+    }
+  }
+
   // API Route for Gemini AI Summary
   app.post("/api/gemini/summary", async (req: express.Request, res: express.Response) => {
     try {
@@ -32,8 +61,7 @@ async function startServer() {
 
       const systemPrompt = "You are PharmaNexus AI, a pharmaceutical expert assistant. Given the following drug data, generate a structured summary with exactly 4 sections: 1) Quick Overview: 2-3 sentences explaining what this drug is in plain English. 2) Clinical Snapshot: What conditions it treats, how it works in the body. 3) Key Warnings: The 3 most important safety considerations. 4) Research Note: One interesting pharmacological or clinical fact about this drug. Keep each section concise — maximum 3 sentences each. Format as clean readable paragraphs, no bullet points.";
 
-      const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
+      const response = await generateWithFallback({
         contents: JSON.stringify(drugData),
         config: {
           systemInstruction: systemPrompt,
@@ -61,8 +89,7 @@ async function startServer() {
 
       const contents = `Drug A Data: ${JSON.stringify(drugA)}\n\nDrug B Data: ${JSON.stringify(drugB)}`;
 
-      const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
+      const response = await generateWithFallback({
         contents: contents,
         config: {
           systemInstruction: systemPrompt,
@@ -90,8 +117,7 @@ async function startServer() {
 
       const contents = `Drugs to analyze: ${drugList.join(", ")}\n\nReference FDA Drug-Drug Interaction Info from Label queries:\n${JSON.stringify(fdaData)}`;
 
-      const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
+      const response = await generateWithFallback({
         contents: contents,
         config: {
           systemInstruction: systemPrompt,
@@ -150,8 +176,7 @@ async function startServer() {
         parts: [{ text: msg.content }]
       }));
 
-      const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
+      const response = await generateWithFallback({
         contents: contents,
         config: {
           systemInstruction: systemPrompt,
@@ -177,8 +202,7 @@ async function startServer() {
 
       const systemPrompt = "You are an expert pharmaceutical analytical chemist. Based on the drug data provided, suggest the following: 1) Recommended HPLC method with column type, mobile phase composition, flow rate, detection wavelength, and expected retention time. 2) Recommended UV analysis with solvent system and expected lambda max. 3) Recommended HPTLC method with stationary phase, mobile phase, and detection. 4) ICH Q2 method validation parameters to check for this drug. Base suggestions on the drug structure, functional groups, LogP, and molecular weight provided.";
 
-      const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
+      const response = await generateWithFallback({
         contents: JSON.stringify(drugData),
         config: {
           systemInstruction: systemPrompt,

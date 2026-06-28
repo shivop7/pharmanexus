@@ -1,6 +1,7 @@
 import { Activity, Beaker } from "lucide-react";
 import { DrugProperties } from "../types";
 import DataSourceBadge from "./DataSourceBadge";
+import CollapsibleTextBox from "./CollapsibleTextBox";
 
 interface TabPropertiesProps {
   properties: DrugProperties;
@@ -53,12 +54,23 @@ export default function TabProperties({ properties }: TabPropertiesProps) {
           <div className="divide-y divide-slate-800/50">
             {physicalFields.map((field) => {
               const hasData = field.value && field.value !== "Data not available";
+              const isLongField = ["Solubility", "Stability", "Polymorphism"].includes(field.label);
               return (
-                <div key={field.label} className="grid grid-cols-3 py-3 text-xs sm:text-sm font-sans hover:bg-slate-900/40 px-2 rounded-lg transition-colors">
-                  <span className="text-slate-400 font-medium col-span-1">{field.label}</span>
-                  <span className={`col-span-2 font-mono break-words ${hasData ? "text-indigo-300" : "text-slate-600 italic"}`}>
-                    {field.value || "Data not available — add manually"}
-                  </span>
+                <div key={field.label} className="grid grid-cols-3 py-3 text-xs sm:text-sm font-sans hover:bg-slate-900/40 px-2 rounded-lg transition-colors items-start">
+                  <span className="text-slate-400 font-medium col-span-1 pt-1">{field.label}</span>
+                  <div className="col-span-2">
+                    {isLongField ? (
+                      <CollapsibleTextBox collapsedHeight={100} boxBg="slate-900">
+                        <span className={`font-mono break-words ${hasData ? "text-indigo-300" : "text-slate-600 italic"}`}>
+                          {field.value || "Data not available — add manually"}
+                        </span>
+                      </CollapsibleTextBox>
+                    ) : (
+                      <span className={`font-mono break-words ${hasData ? "text-indigo-300" : "text-slate-600 italic"}`}>
+                        {field.value || "Data not available — add manually"}
+                      </span>
+                    )}
+                  </div>
                 </div>
               );
             })}

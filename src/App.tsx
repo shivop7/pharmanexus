@@ -201,9 +201,9 @@ export default function App() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <button
                 onClick={handleBackToHome}
-                className="inline-flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-mono font-semibold cursor-pointer py-1.5 px-3 rounded-lg bg-slate-900 border border-slate-800/80 hover:border-slate-800 active:scale-95 transition-all w-fit"
+                className="inline-flex items-center gap-1.5 text-xs text-[#64FFDA] hover:text-[#52e0be] font-mono font-semibold cursor-pointer py-1.5 px-3 rounded-lg bg-slate-900 border border-slate-800/80 hover:border-[#64FFDA]/30 active:scale-95 transition-all w-fit"
               >
-                <ChevronLeft className="w-4 h-4" /> Back to Search
+                <ChevronLeft className="w-4 h-4 text-[#64FFDA]" /> Back to Search
               </button>
 
               <div className="flex flex-wrap items-center gap-4">
@@ -372,7 +372,7 @@ export default function App() {
       </main>
 
       {/* Redesigned Minimal Footer */}
-      <footer className="border-t border-slate-900 bg-[#070913]/90 py-6 text-slate-500 font-sans text-xs">
+      <footer className="border-t border-slate-900 subtle-footer-gradient py-6 text-slate-500 font-sans text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-center sm:text-left text-[11px] leading-relaxed text-slate-500 max-w-xl">
             PharmaNexus — Data sourced from PubChem, ChEMBL, OpenFDA · Built for research and education · Not for clinical use

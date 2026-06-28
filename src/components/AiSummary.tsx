@@ -17,6 +17,12 @@ export default function AiSummary({ drugData }: AiSummaryProps) {
   const [summary, setSummary] = useState<ParsedSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  // Reset expanded state when changing drugs
+  useEffect(() => {
+    setIsExpanded(false);
+  }, [drugData]);
 
   const drugName = drugData.overview.genericName;
 
@@ -154,38 +160,31 @@ export default function AiSummary({ drugData }: AiSummaryProps) {
     };
   };
 
-  if (loading) {
-    return (
-      <div className="w-full rounded-2xl border-2 border-indigo-500/30 bg-[#0e162b] p-6 flex flex-col items-center justify-center min-h-[160px] animate-pulse">
-        <div className="flex items-center gap-3">
-          <span className="relative flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-indigo-500"></span>
-          </span>
-          <span className="text-sm font-medium text-slate-300 font-mono">PharmaNexus AI is analyzing...</span>
-        </div>
-      </div>
-    );
-  }
-
   // Ensure we always have an active summary (using local fallback if needed)
   const activeSummary = summary || getFallbackSummary(drugData);
 
   return (
-    <div className="relative w-full rounded-2xl bg-gradient-to-br from-[#0c1020] to-[#121424] p-5 sm:p-6 border-2 border-indigo-500/20 shadow-xl overflow-hidden shadow-indigo-950/10 transition-all duration-300">
+    <div className={`relative w-full rounded-2xl bg-gradient-to-br from-[#0c1020] to-[#121424] p-5 sm:p-6 shadow-xl overflow-hidden shadow-indigo-950/10 transition-all duration-300 ${
+      loading ? "animate-border-glow-shimmer border-2" : "border-2 border-indigo-500/20"
+    }`}>
       {/* Decorative backdrop elements */}
       <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-2xl pointer-events-none"></div>
       <div className="absolute bottom-0 left-0 w-32 h-32 bg-purple-500/5 rounded-full blur-2xl pointer-events-none"></div>
 
       {/* Top Header Row with Badge */}
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex items-center justify-between mb-5 relative z-10">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-indigo-400" />
+          <Sparkles className={`w-4 h-4 text-indigo-400 ${loading ? "animate-spin" : ""}`} />
           <h3 className="text-sm font-bold tracking-wider uppercase text-slate-100 font-mono">
-            PharmaNexus {error ? "Structural Profile" : "AI Summary"}
+            {loading ? "AI Parsing Monograph..." : `PharmaNexus ${error ? "Structural Profile" : "AI Summary"}`}
           </h3>
         </div>
-        {error ? (
+        {loading ? (
+          <div className="flex items-center gap-1.5 bg-[#64FFDA]/10 text-[#64FFDA] text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border border-[#64FFDA]/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#64FFDA] animate-ping"></span>
+            Syncing...
+          </div>
+        ) : error ? (
           <div className="flex items-center gap-1.5 bg-amber-500/10 text-amber-400 text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border border-amber-500/20">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
             Monograph Backup
@@ -198,55 +197,120 @@ export default function AiSummary({ drugData }: AiSummaryProps) {
         )}
       </div>
 
-      {/* Structured 4 Sections Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
-        {/* Section 1: Quick Overview */}
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-slate-200 font-semibold text-xs sm:text-sm">
-            <span className="text-base select-none">🧬</span>
-            <span>Quick Overview</span>
-          </div>
-          <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed font-sans font-normal">
-            {activeSummary.overview}
-          </p>
-        </div>
+      {/* Structured Content Container with transition-all */}
+      <div className="relative z-10">
+        <div 
+          className="transition-all duration-500 ease-in-out overflow-hidden relative"
+          style={{ maxHeight: isExpanded ? "1000px" : "140px" }}
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5 pb-4">
+            {/* Section 1: Quick Overview */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-slate-200 font-semibold text-xs sm:text-sm">
+                <span className="text-base select-none">🧬</span>
+                <span>Quick Overview</span>
+              </div>
+              {loading ? (
+                <div className="space-y-2 animate-pulse mt-2">
+                  <div className="h-3.5 bg-slate-800/60 rounded w-full"></div>
+                  <div className="h-3.5 bg-slate-800/60 rounded w-11/12"></div>
+                  <div className="h-3.5 bg-slate-800/60 rounded w-4/5"></div>
+                </div>
+              ) : (
+                <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed font-sans font-normal">
+                  {activeSummary.overview}
+                </p>
+              )}
+            </div>
 
-        {/* Section 2: Clinical Snapshot */}
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-slate-200 font-semibold text-xs sm:text-sm">
-            <span className="text-base select-none">💊</span>
-            <span>Clinical Snapshot</span>
-          </div>
-          <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed font-sans font-normal">
-            {activeSummary.clinical}
-          </p>
-        </div>
+            {/* Section 2: Clinical Snapshot */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-slate-200 font-semibold text-xs sm:text-sm">
+                <span className="text-base select-none">💊</span>
+                <span>Clinical Snapshot</span>
+              </div>
+              {loading ? (
+                <div className="space-y-2 animate-pulse mt-2">
+                  <div className="h-3.5 bg-slate-800/60 rounded w-full"></div>
+                  <div className="h-3.5 bg-slate-800/60 rounded w-11/12"></div>
+                  <div className="h-3.5 bg-slate-800/60 rounded w-4/5"></div>
+                </div>
+              ) : (
+                <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed font-sans font-normal">
+                  {activeSummary.clinical}
+                </p>
+              )}
+            </div>
 
-        {/* Section 3: Key Warnings */}
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-rose-300 font-semibold text-xs sm:text-sm">
-            <span className="text-base select-none">⚠️</span>
-            <span>Key Warnings</span>
-          </div>
-          <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed font-sans font-normal">
-            {activeSummary.warnings}
-          </p>
-        </div>
+            {/* Section 3: Key Warnings */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-rose-300 font-semibold text-xs sm:text-sm">
+                <span className="text-base select-none">⚠️</span>
+                <span>Key Warnings</span>
+              </div>
+              {loading ? (
+                <div className="space-y-2 animate-pulse mt-2">
+                  <div className="h-3.5 bg-slate-800/60 rounded w-full"></div>
+                  <div className="h-3.5 bg-slate-800/60 rounded w-11/12"></div>
+                  <div className="h-3.5 bg-slate-800/60 rounded w-4/5"></div>
+                </div>
+              ) : (
+                <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed font-sans font-normal">
+                  {activeSummary.warnings}
+                </p>
+              )}
+            </div>
 
-        {/* Section 4: Research Note */}
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-slate-200 font-semibold text-xs sm:text-sm">
-            <span className="text-base select-none">🔬</span>
-            <span>Research Note</span>
+            {/* Section 4: Research Note */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-slate-200 font-semibold text-xs sm:text-sm">
+                <span className="text-base select-none">🔬</span>
+                <span>Research Note</span>
+              </div>
+              {loading ? (
+                <div className="space-y-2 animate-pulse mt-2">
+                  <div className="h-3.5 bg-slate-800/60 rounded w-full"></div>
+                  <div className="h-3.5 bg-slate-800/60 rounded w-11/12"></div>
+                  <div className="h-3.5 bg-slate-800/60 rounded w-4/5"></div>
+                </div>
+              ) : (
+                <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed font-sans font-normal">
+                  {activeSummary.research}
+                </p>
+              )}
+            </div>
           </div>
-          <p className="text-xs sm:text-[13px] text-slate-400 leading-relaxed font-sans font-normal">
-            {activeSummary.research}
-          </p>
+
+          {/* Smooth gradient fade overlay at the bottom of the card when collapsed */}
+          <div className={`absolute bottom-0 left-0 right-0 h-[60px] bg-gradient-to-t from-[#0f1224] to-transparent pointer-events-none transition-opacity duration-500 ${isExpanded ? "opacity-0" : "opacity-100"}`} />
         </div>
       </div>
 
+      {/* Centered Read More / Show Less Toggle Button (hidden during loading) */}
+      {!loading && (
+        <div className="flex justify-center mt-3 mb-4 relative z-20">
+          <button
+            type="button"
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="px-4 py-1.5 rounded-full border border-[#64FFDA]/30 hover:border-[#64FFDA] bg-[#64FFDA]/5 hover:bg-[#64FFDA]/15 text-[#64FFDA] font-mono text-xs font-bold transition-all duration-300 active:scale-95 cursor-pointer flex items-center gap-1.5 shadow-[0_4px_12px_rgba(100,255,218,0.05)]"
+          >
+            {isExpanded ? (
+              <>
+                <span>Show Less</span>
+                <span>↑</span>
+              </>
+            ) : (
+              <>
+                <span>Read Full AI Summary</span>
+                <span>↓</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
+
       {/* Footer Disclaimer */}
-      <div className="border-t border-slate-800/60 pt-3 flex items-center justify-between text-[10px] text-slate-500 font-mono">
+      <div className="border-t border-slate-800/60 pt-3 mt-1 flex items-center justify-between text-[10px] text-slate-500 font-mono relative z-10">
         <span className="flex items-center gap-1">
           <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
           <span>

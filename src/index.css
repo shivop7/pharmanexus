@@ -9,7 +9,7 @@
   --color-sleek-bg: #0A192F;
   --color-sleek-panel: #112240;
   --color-sleek-border: #233554;
-  --color-sleek-text: #CCD6F6;
+  --color-sleek-text: #B8C5E0;
   --color-sleek-accent: #64FFDA;
   --color-sleek-darkbg: #020C1B;
 
@@ -21,8 +21,8 @@
   --color-slate-600: #5F7396;
   --color-slate-500: #8892B0;
   --color-slate-400: #A8B2D1;
-  --color-slate-300: #CCD6F6;
-  --color-slate-200: #E6F1FF;
+  --color-slate-300: #B8C5E0;
+  --color-slate-200: #CCD6F6;
   --color-slate-100: #F8FAFC;
 
   /* Override indigo classes to resolve to the brand's sleek-accent neon-teal color */
@@ -41,8 +41,112 @@
 /* Custom CSS overrides for perfect Sleek theme contrast and typography */
 body {
   background-color: #0A192F;
-  color: #CCD6F6;
+  color: #B8C5E0;
   font-family: "Inter", system-ui, sans-serif;
+}
+
+/* Keep headings at #CCD6F6 */
+h1, h2, h3, h4, h5, h6, .font-display {
+  color: #CCD6F6 !important;
+}
+
+/* Card depth */
+.bg-slate-900,
+.bg-\[\#112240\],
+.bg-\[\#080b14\],
+.bg-\[\#020C1B\],
+.bg-\[\#050811\],
+.bg-\[\#0c1020\],
+.bg-\[\#121424\],
+[class*="bg-slate-900"],
+[class*="bg-slate-950"],
+[class*="bg-[#112240]"],
+[class*="bg-[#080b14]"] {
+  box-shadow: 0 4px 24px rgba(2, 12, 27, 0.7), 0 1px 0 rgba(100, 255, 218, 0.03) inset !important;
+}
+body {
+  box-shadow: none !important;
+}
+
+/* Card hover */
+.cursor-pointer,
+button,
+a,
+.hover-card {
+  transition: all 0.2s ease !important;
+}
+
+.cursor-pointer.border,
+button.border,
+a.border,
+[class*="cursor-pointer"][class*="border"] {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease !important;
+}
+
+.cursor-pointer.border:hover,
+button.border:hover,
+a.border:hover,
+[class*="cursor-pointer"][class*="border"]:hover {
+  border-color: rgba(100, 255, 218, 0.2) !important;
+  box-shadow: 0 4px 24px rgba(2, 12, 27, 0.7), 
+              0 1px 0 rgba(100, 255, 218, 0.03) inset, 
+              0 0 15px rgba(100, 255, 218, 0.08) !important;
+}
+
+/* Section headers inside tabs - uppercase section labels should be #64FFDA with 0.7 opacity */
+.uppercase.text-indigo-400,
+.uppercase.text-\[\#64FFDA\],
+.uppercase.text-sleek-accent,
+[class*="uppercase"][class*="text-indigo-400"],
+[class*="uppercase"][class*="text-sleek-accent"] {
+  color: rgba(100, 255, 218, 0.7) !important;
+}
+
+/* Tab bar inactive state */
+button[id^="tab-button-"] {
+  letter-spacing: 0.02em !important;
+}
+button[id^="tab-button-"].text-slate-400 {
+  color: #8892B0 !important;
+  border-bottom: 2px solid transparent !important;
+  transition: border-bottom-color 0.2s ease, color 0.2s ease !important;
+}
+button[id^="tab-button-"].text-slate-400:hover {
+  border-bottom: 2px solid rgba(100, 255, 218, 0.3) !important;
+  color: #FFFFFF !important;
+}
+
+/* Property rows: alternating backgrounds and bottom borders */
+.divide-y > div {
+  border-bottom: 1px solid rgba(35, 53, 84, 0.5) !important;
+  border-top-width: 0 !important; /* disable default divide-y top border */
+  padding-left: 0.5rem !important;
+  padding-right: 0.5rem !important;
+}
+.divide-y > div:nth-child(odd) {
+  background-color: #112240 !important;
+}
+.divide-y > div:nth-child(even) {
+  background-color: rgba(17, 34, 64, 0.5) !important;
+}
+.divide-y > div:hover {
+  background-color: rgba(100, 255, 218, 0.05) !important;
+}
+
+/* Subtle top gradient for footer */
+.subtle-footer-gradient {
+  background: linear-gradient(to bottom, #0A192F, #070913) !important;
+}
+
+/* Global link style */
+a {
+  color: #64FFDA !important;
+  text-decoration: none;
+  transition: all 0.2s ease-in-out;
+}
+a:hover {
+  text-decoration: underline !important;
+  color: #52e0be !important;
 }
 
 h1, h2, h3, .font-display {
@@ -133,4 +237,66 @@ a.bg-indigo-500 svg,
 .text-glow-teal {
   text-shadow: 0 0 12px rgba(100, 255, 218, 0.5);
 }
+
+@keyframes borderGlowPulse {
+  0%, 100% {
+    border-color: rgba(99, 102, 241, 0.25);
+    box-shadow: 0 0 15px -3px rgba(99, 102, 241, 0.1);
+  }
+  50% {
+    border-color: rgba(100, 255, 218, 0.5);
+    box-shadow: 0 0 25px 2px rgba(100, 255, 218, 0.25);
+  }
+}
+
+.animate-border-glow-shimmer {
+  animation: borderGlowPulse 2s infinite ease-in-out;
+}
+
+/* Pharma Custom Polish Utility Classes */
+.pharma-card {
+  box-shadow: 0 4px 24px rgba(2, 12, 27, 0.7), inset 0 1px 0 rgba(100, 255, 218, 0.03);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pharma-card:hover {
+  border-color: rgba(100, 255, 218, 0.15) !important;
+  box-shadow: 0 4px 32px rgba(2, 12, 27, 0.8), 0 0 0 1px rgba(100, 255, 218, 0.05);
+}
+
+.teal-glow {
+  box-shadow: 0 0 20px rgba(100, 255, 218, 0.15);
+}
+
+@keyframes shimmerBorder {
+  0%, 100% {
+    border-color: #233554;
+  }
+  50% {
+    border-color: rgba(100, 255, 218, 0.4);
+  }
+}
+
+.animate-shimmer-border {
+  animation: shimmerBorder 1.5s ease-in-out infinite;
+}
+
+.prop-row-even {
+  background: rgba(17, 34, 64, 0.4) !important;
+}
+
+.prop-row-odd {
+  background: rgba(17, 34, 64, 0.1) !important;
+}
+
+.structure-img-wrapper {
+  background: white;
+  border-radius: 8px;
+  padding: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
 
