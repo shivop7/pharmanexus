@@ -35,6 +35,34 @@ export default function TabPK({ pk }: TabPKProps) {
     },
   ];
 
+  const renderPKIndex = (label: string, value: string, fallbackText: string) => {
+    const isAvailable = value && value !== "Data not available";
+    const rawVal = isAvailable ? value : fallbackText;
+    const isAi = rawVal && (rawVal.startsWith("🤖 AI:") || rawVal.startsWith("🤖 AI"));
+    const cleanVal = isAi ? rawVal.replace(/^🤖\s*AI:\s*|^🤖\s*AI\s*/, "") : rawVal;
+
+    return (
+      <div className="p-2 sm:p-3.5 rounded-xl bg-slate-950 border border-slate-800/80">
+        <div className="flex items-center justify-between gap-1 mb-1">
+          <span className="block text-[9px] sm:text-[10px] font-mono text-slate-500 uppercase tracking-wider">
+            {label}
+          </span>
+          {isAi && (
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-bold bg-indigo-500/15 text-indigo-400 border border-indigo-500/20">
+              🤖 AI
+            </span>
+          )}
+        </div>
+        <span className="font-mono text-xs sm:text-sm text-slate-300 font-semibold block">
+          {cleanVal}
+        </span>
+      </div>
+    );
+  };
+
+  const isPbpkAi = pk.pbpkNotes && (pk.pbpkNotes.startsWith("🤖 AI:") || pk.pbpkNotes.startsWith("🤖 AI"));
+  const cleanPbpk = isPbpkAi ? pk.pbpkNotes.replace(/^🤖\s*AI:\s*|^🤖\s*AI\s*/, "") : pk.pbpkNotes;
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -50,7 +78,8 @@ export default function TabPK({ pk }: TabPKProps) {
         {/* ADME Progression Grid */}
         <div className="space-y-5">
           {admeStages.map((stage) => {
-            const hasData = stage.value && stage.value !== "Data not available";
+            const isAi = stage.value && (stage.value.startsWith("🤖 AI:") || stage.value.startsWith("🤖 AI"));
+            const cleanText = isAi ? stage.value.replace(/^🤖\s*AI:\s*|^🤖\s*AI\s*/, "") : stage.value;
             return (
               <div
                 key={stage.title}
@@ -60,11 +89,18 @@ export default function TabPK({ pk }: TabPKProps) {
                   {stage.icon}
                 </div>
                 <div className="space-y-1.5 min-w-0 flex-1">
-                  <h3 className="text-xs sm:text-base font-semibold text-slate-200">
-                    {stage.title}
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-xs sm:text-base font-semibold text-slate-200">
+                      {stage.title}
+                    </h3>
+                    {isAi && (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider bg-indigo-500/15 text-indigo-400 border border-indigo-500/20">
+                        🤖 AI
+                      </span>
+                    )}
+                  </div>
                   <CollapsibleTextBox>
-                    <span className="text-xs sm:text-sm">{stage.value}</span>
+                    <span className="text-xs sm:text-sm">{cleanText}</span>
                   </CollapsibleTextBox>
                 </div>
               </div>
@@ -80,51 +116,32 @@ export default function TabPK({ pk }: TabPKProps) {
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-2 sm:p-3.5 rounded-xl bg-slate-950 border border-slate-800/80">
-                <span className="block text-[9px] sm:text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
-                  Plasma Half-Life (t½)
-                </span>
-                <span className="font-mono text-xs sm:text-sm text-slate-300 font-semibold block">
-                  {pk.halfLife === "Data not available" ? "Not Indexed" : pk.halfLife}
-                </span>
-              </div>
-
-              <div className="p-2 sm:p-3.5 rounded-xl bg-slate-950 border border-slate-800/80">
-                <span className="block text-[9px] sm:text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
-                  Protein Binding (%)
-                </span>
-                <span className="font-mono text-xs sm:text-sm text-slate-300 font-semibold block">
-                  {pk.proteinBinding === "Data not available" ? "Not Indexed" : pk.proteinBinding}
-                </span>
-              </div>
-
-              <div className="p-2 sm:p-3.5 rounded-xl bg-slate-950 border border-slate-800/80">
-                <span className="block text-[9px] sm:text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
-                  Bioavailability (F)
-                </span>
-                <span className="font-mono text-xs sm:text-sm text-slate-300 font-semibold block">
-                  {pk.bioavailability === "Data not available" ? "Not Indexed" : pk.bioavailability}
-                </span>
-              </div>
+              {renderPKIndex("Plasma Half-Life (t½)", pk.halfLife, "Not Indexed")}
+              {renderPKIndex("Protein Binding (%)", pk.proteinBinding, "Not Indexed")}
+              {renderPKIndex("Bioavailability (F)", pk.bioavailability, "Not Indexed")}
             </div>
 
-            <div className="p-2 sm:p-3.5 rounded-xl bg-slate-950 border border-slate-800/80">
-              <span className="block text-[9px] sm:text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
-                Volume of Distribution (Vd)
-              </span>
-              <span className="font-mono text-xs sm:text-sm text-slate-300">
-                {pk.volumeOfDistribution === "Data not available" ? "Not Indexed / Variable based on body clearance rate." : pk.volumeOfDistribution}
-              </span>
-            </div>
+            {renderPKIndex(
+              "Volume of Distribution (Vd)",
+              pk.volumeOfDistribution,
+              "Not Indexed / Variable based on body clearance rate."
+            )}
           </div>
 
           {/* Physiologically Based PK (PBPK) */}
           <div className="p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-3">
-            <h3 className="text-xs sm:text-sm font-semibold text-slate-200">
-              Physiologically-Based PK (PBPK) Modeling Notes
-            </h3>
+            <div className="flex items-center gap-2">
+              <h3 className="text-xs sm:text-sm font-semibold text-slate-200">
+                Physiologically-Based PK (PBPK) Modeling Notes
+              </h3>
+              {isPbpkAi && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider bg-indigo-500/15 text-indigo-400 border border-indigo-500/20">
+                  🤖 AI
+                </span>
+              )}
+            </div>
             <CollapsibleTextBox>
-              <span className="text-xs sm:text-sm">{pk.pbpkNotes}</span>
+              <span className="text-xs sm:text-sm">{cleanPbpk}</span>
             </CollapsibleTextBox>
           </div>
         </div>

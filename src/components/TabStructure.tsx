@@ -150,12 +150,9 @@ export default function TabStructure({
   };
 
   // Shared component for thin divider with section labels
-  const renderSectionHeader = (title: string, label: string) => {
+  const renderSectionHeader = (title: string, _label?: string) => {
     return (
       <div className="flex items-center gap-3 pt-6 pb-2">
-        <span className="text-xs font-mono font-semibold text-indigo-400 bg-indigo-950/40 px-2.5 py-1 rounded border border-indigo-900/40 tracking-wider">
-          {label}
-        </span>
         <h3 className="text-xs sm:text-sm font-bold text-slate-300 uppercase tracking-widest font-mono">
           {title}
         </h3>
@@ -486,21 +483,21 @@ export default function TabStructure({
                         
                         {/* Compound Metadata */}
                         <div className="space-y-1.5 flex-1 flex flex-col justify-between">
-                          <div>
-                            <CollapsibleTextBox collapsedHeight={30} boxBg="slate-950">
-                              <h4 className="text-xs font-bold text-slate-200 leading-tight group-hover:text-indigo-300 transition-colors">
-                                {comp.name}
-                              </h4>
-                            </CollapsibleTextBox>
-                            <span className="block text-[10px] font-mono text-slate-500 mt-1">
+                          <div className="space-y-1">
+                            <h4 className="text-xs font-bold text-slate-200 leading-tight group-hover:text-indigo-300 transition-colors">
+                              {comp.name}
+                            </h4>
+                            <span className="block text-[10px] font-mono text-slate-500">
                               CID: {comp.cid}
                             </span>
-                          </div>
-                          <CollapsibleTextBox collapsedHeight={25} boxBg="slate-950">
                             <span className="block font-mono text-[10px] text-indigo-400 font-semibold">
                               {comp.formula}
                             </span>
-                          </CollapsibleTextBox>
+                          </div>
+                          <div className="mt-3 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px] text-indigo-400 font-medium font-mono group-hover:text-indigo-300 transition-colors">
+                            <span>View Full Data</span>
+                            <span>→</span>
+                          </div>
                         </div>
                       </div>
                     ))}

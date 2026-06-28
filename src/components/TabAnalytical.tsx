@@ -127,11 +127,29 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
       return cleaned;
     };
 
+    const sanitizeLaTeX = (text: string): string => {
+      if (!text) return "";
+      let result = text;
+      // replace specific LaTeX formulas
+      result = result.split("$\\pi$").join("π");
+      result = result.split("$\\lambda_{max}$").join("λmax");
+      result = result.split("$\\lambda$").join("λ");
+      result = result.split("$R^2$").join("R²");
+      result = result.split("$S_N$").join("SN");
+      result = result.split("$T_f$").join("Tf");
+      
+      // any remaining $...$ patterns with the inner text stripped of backslashes
+      result = result.replace(/\$([^\$]+)\$/g, (_, inner) => {
+        return inner.replace(/\\/g, "");
+      });
+      return result;
+    };
+
     return {
-      hplc: cleanSectionContent(hplc) || "HPLC method details are currently being computed for this compound structure.",
-      uv: cleanSectionContent(uv) || "Solvent system and expected absorption wavelength parameters.",
-      hptlc: cleanSectionContent(hptlc) || "Stationary phase, mobile phase, and chromatographic fingerprinting data.",
-      validation: cleanSectionContent(validation) || "LOD, LOQ, accuracy, and system suitability testing metrics."
+      hplc: sanitizeLaTeX(cleanSectionContent(hplc)) || "HPLC method details are currently being computed for this compound structure.",
+      uv: sanitizeLaTeX(cleanSectionContent(uv)) || "Solvent system and expected absorption wavelength parameters.",
+      hptlc: sanitizeLaTeX(cleanSectionContent(hptlc)) || "Stationary phase, mobile phase, and chromatographic fingerprinting data.",
+      validation: sanitizeLaTeX(cleanSectionContent(validation)) || "LOD, LOQ, accuracy, and system suitability testing metrics."
     };
   };
 
@@ -1037,7 +1055,19 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
 function MarkdownRenderer({ text }: { text: string }) {
   if (!text) return null;
 
-  const lines = text.split("\n");
+  // Sanitize LaTeX notations
+  let sanitized = text;
+  sanitized = sanitized.split("$\\pi$").join("π");
+  sanitized = sanitized.split("$\\lambda_{max}$").join("λmax");
+  sanitized = sanitized.split("$\\lambda$").join("λ");
+  sanitized = sanitized.split("$R^2$").join("R²");
+  sanitized = sanitized.split("$S_N$").join("SN");
+  sanitized = sanitized.split("$T_f$").join("Tf");
+  sanitized = sanitized.replace(/\$([^\$]+)\$/g, (_, inner) => {
+    return inner.replace(/\\/g, "");
+  });
+
+  const lines = sanitized.split("\n");
   
   return (
     <div className="space-y-2 text-xs text-slate-300 leading-relaxed font-sans">

@@ -21,6 +21,49 @@ function formatPubMedAuthors(authorsList: any[]): string {
   return names.join(", ");
 }
 
+// Helper to extract a subsection (e.g. Absorption) from a larger text block (e.g. Clinical Pharmacology)
+function extractSectionText(text: string, sectionKeywords: string[]): string {
+  if (!text) return "";
+  const normalized = text.replace(/\r\n/g, "\n");
+  for (const keyword of sectionKeywords) {
+    const escapedKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(?:(?:^|\\n)(?:#+\\s+)?|\\b)(${escapedKeyword})(?:[^\\w\\n]{1,10})([\\s\\S]+?)(?=\\n(?:#+\\s+)?(?:Distribution|Metabolism|Excretion|Elimination|Pharmacokinetics|Clinical|Mechanism|Indications|Warning|Contraindications|How Supplied|Dosage)|$)`, "i");
+    const match = normalized.match(regex);
+    if (match && match[2]) {
+      const extracted = match[2].trim();
+      if (extracted.length > 20) {
+        return extracted;
+      }
+    }
+  }
+  
+  const sentences = normalized.split(/(?<=[.!?])\s+/);
+  const matchedSentences = sentences.filter(s => 
+    s.toLowerCase().includes("absorption") || 
+    s.toLowerCase().includes("absorbed") ||
+    s.toLowerCase().includes("bioavailability")
+  );
+  if (matchedSentences.length > 0) {
+    return matchedSentences.slice(0, 3).join(" ").trim();
+  }
+  return "";
+}
+
+// Helper to check if a PK field is empty or a default placeholder
+function isFieldEmpty(val: any): boolean {
+  if (!val) return true;
+  const trimmed = String(val).trim().toLowerCase();
+  return (
+    trimmed === "" ||
+    trimmed === "data not available" ||
+    trimmed === "not available" ||
+    trimmed === "..." ||
+    trimmed === "not indexed" ||
+    trimmed.startsWith("not indexed") ||
+    trimmed.includes("placeholder")
+  );
+}
+
 export async function fetchAutocompleteSuggestions(query: string): Promise<string[]> {
   if (!query || query.trim().length < 2) return [];
   try {
@@ -371,17 +414,103 @@ export async function fetchDrugData(drugName: string): Promise<FullDrugData> {
   };
 
   // Populate Tab 5: PK / ADME
+  const fdaPharmacokinetics = getFdaField(["pharmacokinetics"]);
+  const fdaClinicalPharmacology = getFdaField(["clinical_pharmacology"]);
+
+  let absorptionText = "";
+  if (fdaPharmacokinetics) {
+    absorptionText = extractSectionText(fdaPharmacokinetics, ["Absorption"]);
+  }
+  if (!absorptionText && fdaClinicalPharmacology) {
+    absorptionText = extractSectionText(fdaClinicalPharmacology, ["Absorption"]);
+  }
+  if (!absorptionText && fdaPharmacokinetics) {
+    absorptionText = fdaPharmacokinetics.slice(0, 300);
+    if (absorptionText.length > 0 && !absorptionText.endsWith("...")) {
+      absorptionText += "...";
+    }
+  }
+  
+  let distributionText = "";
+  if (fdaPharmacokinetics) {
+    distributionText = extractSectionText(fdaPharmacokinetics, ["Distribution"]);
+  }
+  if (!distributionText && fdaClinicalPharmacology) {
+    distributionText = extractSectionText(fdaClinicalPharmacology, ["Distribution"]);
+  }
+
+  let metabolismText = "";
+  if (fdaPharmacokinetics) {
+    metabolismText = extractSectionText(fdaPharmacokinetics, ["Metabolism", "Biotransformation"]);
+  }
+  if (!metabolismText && fdaClinicalPharmacology) {
+    metabolismText = extractSectionText(fdaClinicalPharmacology, ["Metabolism", "Biotransformation"]);
+  }
+
+  let excretionText = "";
+  if (fdaPharmacokinetics) {
+    excretionText = extractSectionText(fdaPharmacokinetics, ["Excretion", "Elimination"]);
+  }
+  if (!excretionText && fdaClinicalPharmacology) {
+    excretionText = extractSectionText(fdaClinicalPharmacology, ["Excretion", "Elimination"]);
+  }
+
   const pk = {
-    absorption: getFdaField(["pharmacokinetics"])?.slice(0, 300) + "..." || "Well absorbed orally with highly reliable systemic bioavailability.",
-    distribution: "Widely distributed into body tissues, protein binding is highly variable depending on therapeutic concentration.",
-    metabolism: "Hepatically metabolized, majorly via CYP enzymatic oxidation pathway, conjugation pathways.",
-    excretion: "Primarily renally excreted as metabolites or unmodified chemical compounds.",
-    halfLife: calculatedHalfLife,
-    proteinBinding: calculatedProteinBinding,
-    bioavailability: calculatedBioavailability,
-    volumeOfDistribution: calculatedVd,
-    pbpkNotes: "Physiologically based pharmacokinetic profiles are highly stable across diverse patient cohorts.",
+    absorption: absorptionText || "Data not available",
+    distribution: distributionText || "Data not available",
+    metabolism: metabolismText || "Data not available",
+    excretion: excretionText || "Data not available",
+    halfLife: calculatedHalfLife || "Data not available",
+    proteinBinding: calculatedProteinBinding || "Data not available",
+    bioavailability: calculatedBioavailability || "Data not available",
+    volumeOfDistribution: calculatedVd || "Data not available",
+    pbpkNotes: "Data not available",
   };
+
+  const missingFields: string[] = [];
+  const keys = Object.keys(pk) as (keyof typeof pk)[];
+  for (const key of keys) {
+    if (isFieldEmpty(pk[key])) {
+      missingFields.push(key);
+    }
+  }
+
+  if (missingFields.length > 0) {
+    try {
+      const fallbackRes = await fetch("/api/gemini/pk-fallback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          drugName: genericName,
+          properties: {
+            molecularWeight: pubchemProps.MolecularWeight,
+            xLogP: pubchemProps.XLogP,
+            tpsa: pubchemProps.TPSA,
+            hBondDonors: pubchemProps.HBondDonorCount,
+            hBondAcceptors: pubchemProps.HBondAcceptorCount,
+            rotatableBonds: pubchemProps.RotatableBondCount,
+            heavyAtoms: pubchemProps.HeavyAtomCount,
+          },
+          structure: {
+            smiles: pubchemProps.CanonicalSMILES,
+            formula: pubchemProps.MolecularFormula,
+          },
+          missingFields,
+        }),
+      });
+
+      if (fallbackRes.ok) {
+        const fallbacks = await fallbackRes.json();
+        for (const key of missingFields) {
+          if (fallbacks[key] && typeof fallbacks[key] === "string" && fallbacks[key].trim().length > 0) {
+            pk[key] = fallbacks[key];
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("Gemini PK Fallback API call failed:", err);
+    }
+  }
 
   // Populate Tab 6: Formulation
   const formulation = {

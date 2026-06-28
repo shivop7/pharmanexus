@@ -44,6 +44,16 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(0);
   const [isDrawModalOpen, setIsDrawModalOpen] = useState(false);
 
+  // Navigation stack for similar compounds
+  const [drugStack, setDrugStack] = useState<string[]>(() => {
+    try {
+      const saved = sessionStorage.getItem("phNexus_drug_stack");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
   // Bookmarks State & Handlers
   const [bookmarks, setBookmarks] = useState<FullDrugData[]>(() => {
     try {
@@ -79,13 +89,20 @@ export default function App() {
     setDrugData(null);
     setSearchError(null);
     setActiveTab(0);
+    setDrugStack([]);
+    sessionStorage.removeItem("phNexus_drug_stack");
   };
 
   // Perform search query and API fetch
-  const handleSearch = async (query: string) => {
+  const handleSearch = async (query: string, keepStack = false) => {
     if (!query || query.trim().length === 0) return;
     setIsLoading(true);
     setSearchError(null);
+
+    if (!keepStack) {
+      setDrugStack([]);
+      sessionStorage.removeItem("phNexus_drug_stack");
+    }
 
     try {
       const data = await fetchDrugData(query);
@@ -123,6 +140,24 @@ export default function App() {
     }
   };
 
+  const handleSearchSimilar = async (similarName: string) => {
+    if (activeDrug) {
+      const newStack = [...drugStack, activeDrug];
+      setDrugStack(newStack);
+      sessionStorage.setItem("phNexus_drug_stack", JSON.stringify(newStack));
+    }
+    await handleSearch(similarName, true);
+  };
+
+  const handleBackToPreviousDrug = async () => {
+    if (drugStack.length === 0) return;
+    const newStack = [...drugStack];
+    const previousDrug = newStack.pop()!;
+    setDrugStack(newStack);
+    sessionStorage.setItem("phNexus_drug_stack", JSON.stringify(newStack));
+    await handleSearch(previousDrug, true);
+  };
+
   // Persist edits to localStorage when Formulation, Analytical, or Regulatory tabs update
   const handleLocalSpecUpdate = (updatedSectionKey: "formulation" | "analytical" | "regulatory", updatedData: any) => {
     if (!drugData) return;
@@ -153,14 +188,14 @@ export default function App() {
 
   // Tabs layout configuration
   const tabs = [
-    { label: "Overview", icon: <Info className="w-4 h-4" /> },
-    { label: "Structure", icon: <FlaskConical className="w-4 h-4" /> },
-    { label: "Physicochemical", icon: <Beaker className="w-4 h-4" /> },
-    { label: "Pharmacology", icon: <ShieldAlert className="w-4 h-4" /> },
-    { label: "PK / ADME", icon: <Compass className="w-4 h-4" /> },
-    { label: "Formulation", icon: <FileText className="w-4 h-4" /> },
-    { label: "Analytical Methods", icon: <Columns className="w-4 h-4" /> },
-    { label: "Regulatory & Research", icon: <GraduationCap className="w-4 h-4" /> },
+    { label: "Overview", tabletLabel: "Overview", icon: <Info className="w-4 h-4" /> },
+    { label: "Structure", tabletLabel: "Structure", icon: <FlaskConical className="w-4 h-4" /> },
+    { label: "Physicochemical", tabletLabel: "Properties", icon: <Beaker className="w-4 h-4" /> },
+    { label: "Pharmacology", tabletLabel: "Pharmacology", icon: <ShieldAlert className="w-4 h-4" /> },
+    { label: "PK / ADME", tabletLabel: "PK/ADME", icon: <Compass className="w-4 h-4" /> },
+    { label: "Formulation", tabletLabel: "Formulation", icon: <FileText className="w-4 h-4" /> },
+    { label: "Analytical Methods", tabletLabel: "Analytical", icon: <Columns className="w-4 h-4" /> },
+    { label: "Regulatory & Research", tabletLabel: "Regulatory", icon: <GraduationCap className="w-4 h-4" /> },
   ];
 
   return (
@@ -170,6 +205,23 @@ export default function App() {
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col justify-center">
+        {activeDrug && (activeView === "compare" || activeView === "interactions" || activeView === "bookmarks") && (
+          <div className="mb-6 bg-slate-900/60 border border-indigo-500/30 rounded-xl p-3.5 flex items-center justify-between shadow-lg shadow-indigo-950/20 w-full">
+            <div className="flex items-center gap-2">
+              <span className="text-indigo-400">🧪</span>
+              <span className="text-xs sm:text-sm font-sans text-slate-300">
+                Active Drug: <strong className="text-indigo-300">{activeDrug}</strong>
+              </span>
+            </div>
+            <button
+              onClick={() => setActiveView("search")}
+              className="text-xs font-mono font-bold text-[#64FFDA] hover:text-[#52e0be] transition-colors cursor-pointer bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-850 hover:border-[#64FFDA]/30"
+            >
+              Return to Monograph →
+            </button>
+          </div>
+        )}
+
         {activeView === "compare" ? (
           <CompareDrugs />
         ) : activeView === "interactions" ? (
@@ -201,6 +253,16 @@ export default function App() {
           /* DRUG DETAIL MONOGRAPH VIEW */
           <div className="space-y-6">
             {/* Back Button & Sub Navigation */}
+            {drugStack.length > 0 && (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleBackToPreviousDrug}
+                  className="inline-flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-mono font-semibold cursor-pointer py-1.5 px-3 rounded-lg bg-slate-900 border border-indigo-500/20 hover:border-indigo-500/40 active:scale-95 transition-all w-fit"
+                >
+                  ← Back to {drugStack[drugStack.length - 1]}
+                </button>
+              </div>
+            )}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <button
                 onClick={handleBackToHome}
@@ -242,18 +304,19 @@ export default function App() {
              {/* Smooth, high-fidelity monograph tab container */}
              <div className="flex flex-col gap-6 w-full">
                {/* Tab navigation list - Grid structure for 100% visible, easy access */}
-               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 w-full border-b border-slate-800 pb-4">
+               <div className="grid grid-cols-8 gap-1.5 sm:gap-2 w-full border-b border-slate-800 pb-4">
                  {tabs.map((tab, idx) => {
                    const isActive = activeTab === idx;
                    return (
                      <button
                        key={tab.label}
                        id={`tab-button-${idx}`}
+                       title={tab.label}
                        onClick={() => {
                          setActiveTab(idx);
                          document.getElementById("monograph-content-start")?.scrollIntoView({ behavior: "smooth" });
                        }}
-                       className={`relative flex items-center justify-start sm:justify-center gap-2 px-3 py-3 rounded-xl text-xs font-semibold cursor-pointer transition-all duration-300 border overflow-hidden ${
+                       className={`relative flex items-center justify-center gap-1.5 px-1 py-3 sm:px-2 rounded-xl text-xs font-semibold cursor-pointer transition-all duration-300 border overflow-hidden ${
                          isActive
                            ? "bg-[#64FFDA] text-[#0A192F] border-[#64FFDA] shadow-[0_0_15px_rgba(100,255,218,0.25)] scale-[1.02]"
                            : "bg-[#112240]/40 text-slate-400 border-slate-800/80 hover:text-white hover:bg-[#112240]/80 hover:border-slate-700"
@@ -270,7 +333,8 @@ export default function App() {
                        <span className={`transition-transform duration-300 ${isActive ? "scale-110 text-[#0A192F]" : "text-indigo-400"}`}>
                          {tab.icon}
                        </span>
-                       <span className="truncate">{tab.label}</span>
+                       <span className="hidden lg:inline whitespace-nowrap">{tab.label}</span>
+                       <span className="hidden md:inline lg:hidden whitespace-nowrap">{tab.tabletLabel}</span>
                      </button>
                    );
                  })}
@@ -291,12 +355,12 @@ export default function App() {
                        transition={{ duration: 0.25, ease: "easeOut" }}
                        className="w-full"
                      >
-                       {activeTab === 0 && <TabOverview overview={drugData.overview} />}
+                       {activeTab === 0 && <TabOverview overview={drugData.overview} fullData={drugData} setActiveTab={setActiveTab} />}
                        {activeTab === 1 && (
                          <TabStructure
                            structure={drugData.structure}
                            properties={drugData.properties} genericName={drugData.overview.genericName} cid={drugData.overview.cid} onOpenDrawModal={() => setIsDrawModalOpen(true)}
-                           onSearch={handleSearch}
+                           onSearch={handleSearchSimilar}
                          />
                        )}
                        {activeTab === 2 && <TabProperties properties={drugData.properties} />}

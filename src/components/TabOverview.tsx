@@ -1,14 +1,152 @@
 import { useState } from "react";
-import { Copy, Check, Info, Layers, Tag, Bookmark } from "lucide-react";
-import { DrugOverview } from "../types";
+import { 
+  Copy, 
+  Check, 
+  Info, 
+  Layers, 
+  Tag, 
+  Bookmark,
+  FlaskConical,
+  Beaker,
+  ShieldAlert,
+  Compass,
+  FileText,
+  Columns,
+  GraduationCap 
+} from "lucide-react";
+import { DrugOverview, FullDrugData } from "../types";
 import DataSourceBadge from "./DataSourceBadge";
 import CollapsibleTextBox from "./CollapsibleTextBox";
 
 interface TabOverviewProps {
   overview: DrugOverview;
+  fullData: FullDrugData;
+  setActiveTab: (index: number) => void;
 }
 
-export default function TabOverview({ overview }: TabOverviewProps) {
+function hasValue(val: any): boolean {
+  if (val === undefined || val === null) return false;
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (trimmed === "") return false;
+    const lower = trimmed.toLowerCase();
+    return !(
+      lower.includes("not available") ||
+      lower.includes("not specified") ||
+      lower.includes("no data") ||
+      lower.includes("n/a") ||
+      lower.includes("none listed") ||
+      lower.includes("not listed") ||
+      lower === "data not available"
+    );
+  }
+  if (Array.isArray(val)) {
+    return val.length > 0;
+  }
+  if (typeof val === "object") {
+    return Object.values(val).some(hasValue);
+  }
+  return true;
+}
+
+function getNestedValue(obj: any, path: string): any {
+  return path.split('.').reduce((acc, part) => acc && acc[part], obj);
+}
+
+const paths = [
+  "overview.genericName",
+  "overview.brandNames",
+  "overview.synonyms",
+  "overview.iupacName",
+  "overview.casNumber",
+  "overview.unii",
+  "overview.cid",
+  "overview.drugBankId",
+  "overview.chemblId",
+  "overview.keggId",
+  "overview.atcCode",
+  "overview.drugClass",
+  "overview.therapeuticClass",
+  "structure.smiles",
+  "structure.inchi",
+  "structure.inchiKey",
+  "structure.molecularFormula",
+  "structure.molecularWeight",
+  "structure.exactMass",
+  "structure.monoisotopicMass",
+  "structure.stereochemistry",
+  "structure.functionalGroups",
+  "structure.scaffoldInfo",
+  "properties.physicalState",
+  "properties.appearance",
+  "properties.odor",
+  "properties.density",
+  "properties.meltingPoint",
+  "properties.boilingPoint",
+  "properties.pKa",
+  "properties.logP",
+  "properties.logD",
+  "properties.solubility",
+  "properties.hygroscopicity",
+  "properties.stability",
+  "properties.polymorphism",
+  "properties.tpsa",
+  "properties.hBondDonors",
+  "properties.hBondAcceptors",
+  "properties.rotatableBonds",
+  "properties.heavyAtomCount",
+  "pharmacology.mechanismOfAction",
+  "pharmacology.description",
+  "pharmacology.indications",
+  "pharmacology.offLabelUses",
+  "pharmacology.contraindications",
+  "pharmacology.adverseEffects",
+  "pharmacology.toxicity",
+  "pharmacology.ld50",
+  "pharmacology.drugInteractions",
+  "pharmacology.foodInteractions",
+  "pharmacology.pregnancyCategory",
+  "pharmacology.lactationSafety",
+  "pk.absorption",
+  "pk.distribution",
+  "pk.metabolism",
+  "pk.excretion",
+  "pk.halfLife",
+  "pk.proteinBinding",
+  "pk.bioavailability",
+  "pk.volumeOfDistribution",
+  "pk.pbpkNotes",
+  "formulation.dosageForms",
+  "formulation.strengths",
+  "formulation.routeOfAdministration",
+  "formulation.excipients",
+  "formulation.storageConditions",
+  "formulation.stabilityStudies",
+  "formulation.ichGuidelines",
+  "analytical.uv.lambdaMax",
+  "analytical.uv.solvent",
+  "analytical.uv.absorptivity",
+  "analytical.ftir.peaks",
+  "analytical.hplc.column",
+  "analytical.hplc.mobilePhase",
+  "analytical.hplc.flowRate",
+  "analytical.hplc.detection",
+  "analytical.hplc.retentionTime",
+  "analytical.hptlc.stationaryPhase",
+  "analytical.hptlc.mobilePhase",
+  "analytical.hptlc.rfValue",
+  "analytical.hptlc.detection",
+  "analytical.validation.ichQ2",
+  "analytical.forcedDegradation.conditions",
+  "regulatory.monographUSP",
+  "regulatory.monographBP",
+  "regulatory.monographEP",
+  "regulatory.monographIP",
+  "regulatory.approvalStatus",
+  "regulatory.patentInfo"
+];
+
+export default function TabOverview({ overview, fullData, setActiveTab }: TabOverviewProps) {
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const copyToClipboard = (text: string, fieldName: string) => {
@@ -28,8 +166,90 @@ export default function TabOverview({ overview }: TabOverviewProps) {
     { label: "ATC Code", value: overview.atcCode, id: "atc" },
   ];
 
+  const navTabs = [
+    { label: "Overview", tabletLabel: "Overview", icon: <Info className="w-3.5 h-3.5 text-[#64FFDA]" />, index: 0 },
+    { label: "Structure", tabletLabel: "Structure", icon: <FlaskConical className="w-3.5 h-3.5 text-[#64FFDA]" />, index: 1 },
+    { label: "Physicochemical", tabletLabel: "Properties", icon: <Beaker className="w-3.5 h-3.5 text-[#64FFDA]" />, index: 2 },
+    { label: "Pharmacology", tabletLabel: "Pharmacology", icon: <ShieldAlert className="w-3.5 h-3.5 text-[#64FFDA]" />, index: 3 },
+    { label: "PK / ADME", tabletLabel: "PK/ADME", icon: <Compass className="w-3.5 h-3.5 text-[#64FFDA]" />, index: 4 },
+    { label: "Formulation", tabletLabel: "Formulation", icon: <FileText className="w-3.5 h-3.5 text-[#64FFDA]" />, index: 5 },
+    { label: "Analytical Methods", tabletLabel: "Analytical", icon: <Columns className="w-3.5 h-3.5 text-[#64FFDA]" />, index: 6 },
+    { label: "Regulatory & Research", tabletLabel: "Regulatory", icon: <GraduationCap className="w-3.5 h-3.5 text-[#64FFDA]" />, index: 7 },
+  ];
+
+  // Calculate completeness score
+  const filledCount = paths.filter(path => {
+    try {
+      const val = getNestedValue(fullData, path);
+      return hasValue(val);
+    } catch {
+      return false;
+    }
+  }).length;
+  
+  const completenessPercentage = Math.round((filledCount / 90) * 100);
+
   return (
     <div className="space-y-6">
+      {/* Quick Navigation & Data Completeness Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Quick Navigation Card */}
+        <div className="lg:col-span-2 p-4 sm:p-5 rounded-2xl border border-slate-800 bg-slate-900/40 space-y-4">
+          <div className="flex items-center gap-2">
+            <span className="text-[#64FFDA]">⚡</span>
+            <h3 className="text-xs sm:text-sm font-semibold text-slate-200 uppercase tracking-wider font-sans">
+              Quick Navigation
+            </h3>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {navTabs.map((tab) => (
+              <button
+                key={tab.index}
+                onClick={() => {
+                  setActiveTab(tab.index);
+                  // Scroll slightly to the top of monograph content
+                  document.getElementById("monograph-content-start")?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-slate-950 border border-indigo-500/10 hover:border-[#64FFDA]/40 hover:bg-[#112240]/40 transition-all text-left group cursor-pointer text-xs font-medium text-slate-300 hover:text-[#64FFDA]"
+              >
+                {tab.icon}
+                <span className="truncate">{tab.tabletLabel}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Data Completeness Card */}
+        <div className="p-4 sm:p-5 rounded-2xl border border-slate-800 bg-slate-900/40 flex flex-col justify-between space-y-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="text-[#64FFDA]">📊</span>
+              <h3 className="text-xs sm:text-sm font-semibold text-slate-200 uppercase tracking-wider font-sans">
+                Data Completeness
+              </h3>
+            </div>
+            <p className="text-[10px] sm:text-xs text-slate-400">
+              Database coverage ratio for active pharmaceutical profile fields.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <div className="flex justify-between items-end text-xs font-mono">
+              <span className="text-slate-400">Completed Fields</span>
+              <span className="text-[#64FFDA] font-bold">{filledCount} <span className="text-slate-500">/ 90</span></span>
+            </div>
+            <div className="w-full bg-slate-950 rounded-full h-2.5 overflow-hidden border border-slate-850">
+              <div 
+                className="bg-gradient-to-r from-indigo-500 via-purple-500 to-[#64FFDA] h-full rounded-full transition-all duration-500"
+                style={{ width: `${completenessPercentage}%` }}
+              />
+            </div>
+            <div className="flex justify-between text-[9px] font-mono text-slate-500">
+              <span>{completenessPercentage}% Coverage</span>
+              <span>{90 - filledCount} empty</span>
+            </div>
+          </div>
+        </div>
+      </div>
       {/* Title block */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/40">
         <div>

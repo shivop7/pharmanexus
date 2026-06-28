@@ -109,79 +109,119 @@ export default function TabRegulatory({ regulatory, genericName, onUpdate }: Tab
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5 bg-slate-950 p-3.5 rounded-xl border border-slate-800">
-                <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">USP Monograph Reference</span>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                    value={formData.monographUSP}
-                    placeholder="e.g. USP 43-NF 38, Page 1284"
-                    onChange={(e) => setFormData({ ...formData, monographUSP: e.target.value })}
-                  />
-                ) : (
-                  <CollapsibleTextBox collapsedHeight={45} boxBg="slate-950">
+              <div className="space-y-2 bg-slate-950 p-3.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+                <div className="space-y-1.5">
+                  <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">USP Monograph Reference</span>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 outline-none"
+                      value={formData.monographUSP}
+                      placeholder="e.g. USP 43-NF 38, Page 1284"
+                      onChange={(e) => setFormData({ ...formData, monographUSP: e.target.value })}
+                    />
+                  ) : (
                     <span className={`block font-mono text-xs ${getPlaceholderStyle(formData.monographUSP)}`}>
                       {renderFieldValue(formData.monographUSP, "USP reference not specified")}
                     </span>
-                  </CollapsibleTextBox>
+                  )}
+                </div>
+                {!isEditing && (
+                  <a
+                    href="https://www.usp.org"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 text-center text-[10px] font-mono py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 transition-colors block"
+                  >
+                    Visit Official Site →
+                  </a>
                 )}
               </div>
 
-              <div className="space-y-1.5 bg-slate-950 p-3.5 rounded-xl border border-slate-800">
-                <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">BP Monograph Reference</span>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                    value={formData.monographBP}
-                    placeholder="e.g. British Pharmacopoeia 2023 Vol 1"
-                    onChange={(e) => setFormData({ ...formData, monographBP: e.target.value })}
-                  />
-                ) : (
-                  <CollapsibleTextBox collapsedHeight={45} boxBg="slate-950">
+              <div className="space-y-2 bg-slate-950 p-3.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+                <div className="space-y-1.5">
+                  <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">BP Monograph Reference</span>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 outline-none"
+                      value={formData.monographBP}
+                      placeholder="e.g. British Pharmacopoeia 2023 Vol 1"
+                      onChange={(e) => setFormData({ ...formData, monographBP: e.target.value })}
+                    />
+                  ) : (
                     <span className={`block font-mono text-xs ${getPlaceholderStyle(formData.monographBP)}`}>
                       {renderFieldValue(formData.monographBP, "BP reference not specified")}
                     </span>
-                  </CollapsibleTextBox>
+                  )}
+                </div>
+                {!isEditing && (
+                  <a
+                    href="https://www.pharmacopoeia.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 text-center text-[10px] font-mono py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 transition-colors block"
+                  >
+                    Visit Official Site →
+                  </a>
                 )}
               </div>
 
-              <div className="space-y-1.5 bg-slate-950 p-3.5 rounded-xl border border-slate-800">
-                <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">EP Monograph Reference</span>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                    value={formData.monographEP}
-                    placeholder="e.g. Ph. Eur. 10th Edition compliant"
-                    onChange={(e) => setFormData({ ...formData, monographEP: e.target.value })}
-                  />
-                ) : (
-                  <CollapsibleTextBox collapsedHeight={45} boxBg="slate-950">
+              <div className="space-y-2 bg-slate-950 p-3.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+                <div className="space-y-1.5">
+                  <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">EP Monograph Reference</span>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 outline-none"
+                      value={formData.monographEP}
+                      placeholder="e.g. Ph. Eur. 10th Edition compliant"
+                      onChange={(e) => setFormData({ ...formData, monographEP: e.target.value })}
+                    />
+                  ) : (
                     <span className={`block font-mono text-xs ${getPlaceholderStyle(formData.monographEP)}`}>
                       {renderFieldValue(formData.monographEP, "EP reference not specified")}
                     </span>
-                  </CollapsibleTextBox>
+                  )}
+                </div>
+                {!isEditing && (
+                  <a
+                    href="https://www.edqm.eu"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 text-center text-[10px] font-mono py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 transition-colors block"
+                  >
+                    Visit Official Site →
+                  </a>
                 )}
               </div>
 
-              <div className="space-y-1.5 bg-slate-950 p-3.5 rounded-xl border border-slate-800">
-                <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">IP Monograph Reference</span>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                    value={formData.monographIP}
-                    placeholder="e.g. Indian Pharmacopoeia 2022 standards"
-                    onChange={(e) => setFormData({ ...formData, monographIP: e.target.value })}
-                  />
-                ) : (
-                  <CollapsibleTextBox collapsedHeight={45} boxBg="slate-950">
+              <div className="space-y-2 bg-slate-950 p-3.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+                <div className="space-y-1.5">
+                  <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">IP Monograph Reference</span>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 outline-none"
+                      value={formData.monographIP}
+                      placeholder="e.g. Indian Pharmacopoeia 2022 standards"
+                      onChange={(e) => setFormData({ ...formData, monographIP: e.target.value })}
+                    />
+                  ) : (
                     <span className={`block font-mono text-xs ${getPlaceholderStyle(formData.monographIP)}`}>
                       {renderFieldValue(formData.monographIP, "IP reference not specified")}
                     </span>
-                  </CollapsibleTextBox>
+                  )}
+                </div>
+                {!isEditing && (
+                  <a
+                    href="https://www.ipc.gov.in"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 text-center text-[10px] font-mono py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 transition-colors block"
+                  >
+                    Visit Official Site →
+                  </a>
                 )}
               </div>
             </div>
@@ -327,11 +367,9 @@ export default function TabRegulatory({ regulatory, genericName, onUpdate }: Tab
                     key={art.id}
                     className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-1.5 hover:border-slate-700 transition-colors"
                   >
-                    <CollapsibleTextBox collapsedHeight={50} boxBg="slate-950">
-                      <h4 className="text-xs font-semibold text-slate-300 leading-relaxed font-sans">
-                        {art.title}
-                      </h4>
-                    </CollapsibleTextBox>
+                    <h4 className="text-xs font-semibold text-slate-200 leading-relaxed font-sans">
+                      {art.title}
+                    </h4>
                     <span className="block text-[10px] text-slate-500 font-sans">
                       {art.authors} ({art.year}) | <span className="italic">{art.journal}</span>
                     </span>

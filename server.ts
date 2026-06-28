@@ -27,8 +27,8 @@ async function startServer() {
     contents: any;
     config?: any;
   }) {
-    const primaryModel = "gemini-3.5-flash";
-    const fallbackModel = "gemini-3.1-flash-lite";
+    const primaryModel = "gemini-3.1-flash-lite";
+    const fallbackModel = "gemini-flash-latest";
     try {
       console.log(`[AI] Attempting generation with primary model: ${primaryModel}`);
       return await ai.models.generateContent({
@@ -215,6 +215,60 @@ async function startServer() {
     } catch (error: any) {
       console.error("Gemini Analytical Suggestions Error:", error);
       res.status(500).json({ error: error.message || "Failed to generate AI analytical suggestions" });
+    }
+  });
+
+  // API Route for Gemini PK/ADME Fallbacks
+  app.post("/api/gemini/pk-fallback", async (req: express.Request, res: express.Response) => {
+    try {
+      const { drugName, properties, structure, missingFields } = req.body;
+      if (!drugName) {
+        return res.status(400).json({ error: "Missing drug name" });
+      }
+
+      const systemPrompt = `You are an expert clinical pharmacologist and pharmaceutical chemist. 
+You are given a drug's name and its chemical properties.
+Generate realistic, brief, and pharmacokinetically accurate descriptions for the requested pharmacokinetic (PK) and ADME fields that are missing or require expert estimation.
+
+Each description must be concise (1-2 sentences), scientifically accurate, and specific to the drug based on its chemical profile (molecular weight, LogP, functional groups, class).
+Do NOT use generic boilerplate language. Be specific.
+
+You must return a JSON object containing the values for the requested fields.
+Each value MUST be prefixed with "🤖 AI: ". For example: "🤖 AI: Well absorbed orally...".`;
+
+      const contents = `Drug Name: ${drugName}
+Properties: ${JSON.stringify(properties)}
+Structure: ${JSON.stringify(structure)}
+Requested Fields: ${missingFields.join(", ")}`;
+
+      const response = await generateWithFallback({
+        contents: contents,
+        config: {
+          systemInstruction: systemPrompt,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              absorption: { type: "STRING" },
+              distribution: { type: "STRING" },
+              metabolism: { type: "STRING" },
+              excretion: { type: "STRING" },
+              halfLife: { type: "STRING" },
+              proteinBinding: { type: "STRING" },
+              bioavailability: { type: "STRING" },
+              volumeOfDistribution: { type: "STRING" },
+              pbpkNotes: { type: "STRING" },
+            }
+          },
+          temperature: 0.2,
+        }
+      });
+
+      const text = response.text || "{}";
+      res.json(JSON.parse(text));
+    } catch (error: any) {
+      console.error("Gemini PK Fallback Error:", error);
+      res.status(500).json({ error: error.message || "Failed to generate PK fallbacks" });
     }
   });
 

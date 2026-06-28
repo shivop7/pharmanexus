@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Download, FileText, Table, FileSpreadsheet, Loader2, Sparkles } from "lucide-react";
+import { Download, FileText, Table, FileSpreadsheet, Loader2 } from "lucide-react";
 import { FullDrugData } from "../types";
 
 // Helper to load external libraries on demand
@@ -29,6 +29,7 @@ interface ExportButtonProps {
 export default function ExportButton({ drugData }: ExportButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown on outside click
@@ -42,9 +43,17 @@ export default function ExportButton({ drugData }: ExportButtonProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const showToast = (message: string) => {
+    setToast(message);
+    setTimeout(() => {
+      setToast(null);
+    }, 3000);
+  };
+
   // PDF Export
   const handlePdfExport = () => {
     setIsOpen(false);
+    showToast("PDF Export initiated ✓");
     // Directly trigger window.print
     window.print();
   };
@@ -55,7 +64,7 @@ export default function ExportButton({ drugData }: ExportButtonProps) {
     setIsExporting(true);
     try {
       const XLSX = await loadLibrary(
-        "https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js",
+        "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
         "XLSX"
       );
 
@@ -206,6 +215,7 @@ export default function ExportButton({ drugData }: ExportButtonProps) {
 
       // Write Workbook to file
       XLSX.writeFile(wb, `${drugData.overview.genericName}_Monograph_Export.xlsx`);
+      showToast("Excel downloaded ✓");
     } catch (err: any) {
       console.error("Excel export error:", err);
       alert("Failed to export Excel monograph: " + err.message);
@@ -214,142 +224,311 @@ export default function ExportButton({ drugData }: ExportButtonProps) {
     }
   };
 
-  // Word (DOCX) Export
+  // Word Export using pure HTML-to-Word (.doc) Conversion
   const handleWordExport = async () => {
     setIsOpen(false);
     setIsExporting(true);
     try {
-      const docx = await loadLibrary(
-        "https://unpkg.com/docx@8.5.0/build/index.js",
-        "docx"
-      );
-
-      if (!docx) {
-        throw new Error("Word export engine (docx.js) could not be initialized.");
-      }
-
-      const { Document, Paragraph, TextRun, HeadingLevel, Packer } = docx;
-
+      const drugName = drugData.overview.genericName || "Drug";
       const exportDateStr = new Date().toLocaleDateString();
 
-      const doc = new Document({
-        sections: [
-          {
-            properties: {},
-            children: [
-              // Title Document Header
-              new Paragraph({
-                text: `PharmaNexus Research Registry: ${drugData.overview.genericName}`,
-                heading: HeadingLevel.HEADING_1,
-                spacing: { after: 120, before: 120 }
-              }),
-              new Paragraph({
-                children: [
-                  new TextRun({ text: "Export Date: ", bold: true }),
-                  new TextRun({ text: exportDateStr }),
-                  new TextRun({ text: "  |  Attribution: Data sourced from PubChem, ChEMBL, OpenFDA via PharmaNexus", italic: true })
-                ],
-                spacing: { after: 400 }
-              }),
+      // Build HTML content string with inline CSS styles
+      let content = `
+        <div style="font-family: Arial, sans-serif; color: #000000; background-color: #ffffff; padding: 20px; max-width: 800px; margin: 0 auto;">
+          <h1 style="color: #112240; border-bottom: 2px solid #64FFDA; padding-bottom: 10px; font-size: 24px; margin-bottom: 5px;">
+            PharmaNexus Research Registry: ${drugName}
+          </h1>
+          <p style="font-size: 11px; color: #555555; margin-bottom: 25px;">
+            <strong>Export Date:</strong> ${exportDateStr} &nbsp;|&nbsp; 
+            <em>Attribution: Data sourced from PubChem, ChEMBL, OpenFDA via PharmaNexus</em>
+          </p>
 
-              // Section 1: Overview
-              new Paragraph({ text: "1. Overview", heading: HeadingLevel.HEADING_2, spacing: { before: 240, after: 120 } }),
-              new Paragraph({ text: `Generic Name: ${drugData.overview.genericName || "Data not available"}` }),
-              new Paragraph({ text: `Brand Names: ${(drugData.overview.brandNames || []).join(", ") || "Data not available"}` }),
-              new Paragraph({ text: `Synonyms: ${(drugData.overview.synonyms || []).join(", ") || "Data not available"}` }),
-              new Paragraph({ text: `Therapeutic Class: ${drugData.overview.therapeuticClass || "Data not available"}` }),
-              new Paragraph({ text: `Drug Class: ${drugData.overview.drugClass || "Data not available"}` }),
-              new Paragraph({ text: `ATC Code: ${drugData.overview.atcCode || "Data not available"}` }),
-              new Paragraph({ text: `CAS Number: ${drugData.overview.casNumber || "Data not available"}` }),
-              new Paragraph({ text: `PubChem CID: ${drugData.overview.cid || "Data not available"}` }),
-              new Paragraph({ text: `ChEMBL ID: ${drugData.overview.chemblId || "Data not available"}` }),
-              new Paragraph({ text: `DrugBank ID: ${drugData.overview.drugBankId || "Data not available"}` }),
-              new Paragraph({ text: `Description Summary: ${drugData.pharmacology.description || "Data not available"}` }),
+          <h2 style="color: #112240; font-size: 18px; margin-top: 20px; margin-bottom: 10px; border-bottom: 1px solid #dddddd; padding-bottom: 4px;">
+            1. Overview
+          </h2>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 12px; color: #000000;">
+            <tr>
+              <td style="width: 30%; font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Generic Name</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.overview.genericName || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Brand Names</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${(drugData.overview.brandNames || []).join(", ") || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Synonyms</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${(drugData.overview.synonyms || []).join(", ") || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Therapeutic Class</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.overview.therapeuticClass || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Drug Class</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.overview.drugClass || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">ATC Code</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.overview.atcCode || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">CAS Number</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.overview.casNumber || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">PubChem CID</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.overview.cid || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">ChEMBL ID</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.overview.chemblId || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">DrugBank ID</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.overview.drugBankId || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Description Summary</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pharmacology.description || "Data not available"}</td>
+            </tr>
+          </table>
 
-              // Section 2: Properties
-              new Paragraph({ text: "2. Physicochemical Properties", heading: HeadingLevel.HEADING_2, spacing: { before: 240, after: 120 } }),
-              new Paragraph({ text: `Molecular Formula: ${drugData.structure.molecularFormula || "Data not available"}` }),
-              new Paragraph({ text: `Molecular Weight: ${drugData.structure.molecularWeight || "Data not available"}` }),
-              new Paragraph({ text: `SMILES Structure: ${drugData.structure.smiles || "Data not available"}` }),
-              new Paragraph({ text: `InChIKey ID: ${drugData.structure.inchiKey || "Data not available"}` }),
-              new Paragraph({ text: `Physical State: ${drugData.properties.physicalState || "Data not available"}` }),
-              new Paragraph({ text: `Appearance Profile: ${drugData.properties.appearance || "Data not available"}` }),
-              new Paragraph({ text: `LogP (Octanol-Water Partition): ${drugData.properties.logP || "Data not available"}` }),
-              new Paragraph({ text: `pKa: ${drugData.properties.pKa || "Data not available"}` }),
-              new Paragraph({ text: `Aqueous Solubility: ${drugData.properties.solubility || "Data not available"}` }),
-              new Paragraph({ text: `Melting Point: ${drugData.properties.meltingPoint || "Data not available"}` }),
-              new Paragraph({ text: `Boiling Point: ${drugData.properties.boilingPoint || "Data not available"}` }),
+          <h2 style="color: #112240; font-size: 18px; margin-top: 20px; margin-bottom: 10px; border-bottom: 1px solid #dddddd; padding-bottom: 4px;">
+            2. Physicochemical Properties
+          </h2>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 12px; color: #000000;">
+            <tr>
+              <td style="width: 30%; font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Molecular Formula</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.structure.molecularFormula || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Molecular Weight</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.structure.molecularWeight || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">SMILES Structure</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.structure.smiles || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">InChIKey ID</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.structure.inchiKey || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Physical State</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.properties.physicalState || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Appearance Profile</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.properties.appearance || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">LogP (Octanol-Water Partition)</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.properties.logP || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">pKa</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.properties.pKa || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Aqueous Solubility</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.properties.solubility || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Melting Point</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.properties.meltingPoint || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Boiling Point</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.properties.boilingPoint || "Data not available"}</td>
+            </tr>
+          </table>
 
-              // Section 3: Pharmacology
-              new Paragraph({ text: "3. Pharmacology & Safety Profiles", heading: HeadingLevel.HEADING_2, spacing: { before: 240, after: 120 } }),
-              new Paragraph({ text: `Mechanism of Action: ${drugData.pharmacology.mechanismOfAction || "Data not available"}` }),
-              new Paragraph({ text: `Approved Indications: ${drugData.pharmacology.indications || "Data not available"}` }),
-              new Paragraph({ text: `Absolute Contraindications: ${drugData.pharmacology.contraindications || "Data not available"}` }),
-              new Paragraph({ text: `Common Adverse Effects: ${drugData.pharmacology.adverseEffects || "Data not available"}` }),
-              new Paragraph({ text: `FDA Pregnancy Category: ${drugData.pharmacology.pregnancyCategory || "Data not available"}` }),
-              new Paragraph({ text: `Lactation / Breastfeeding Safety: ${drugData.pharmacology.lactationSafety || "Data not available"}` }),
-              new Paragraph({ text: `Toxicity Profile: ${drugData.pharmacology.toxicity || "Data not available"}` }),
+          <h2 style="color: #112240; font-size: 18px; margin-top: 20px; margin-bottom: 10px; border-bottom: 1px solid #dddddd; padding-bottom: 4px;">
+            3. Pharmacology & Safety Profiles
+          </h2>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 12px; color: #000000;">
+            <tr>
+              <td style="width: 30%; font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Mechanism of Action</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pharmacology.mechanismOfAction || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Approved Indications</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pharmacology.indications || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Absolute Contraindications</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pharmacology.contraindications || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Common Adverse Effects</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pharmacology.adverseEffects || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">FDA Pregnancy Category</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pharmacology.pregnancyCategory || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Lactation / Breastfeeding Safety</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pharmacology.lactationSafety || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Toxicity Profile</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pharmacology.toxicity || "Data not available"}</td>
+            </tr>
+          </table>
 
-              // Section 4: ADME
-              new Paragraph({ text: "4. Pharmacokinetics (ADME)", heading: HeadingLevel.HEADING_2, spacing: { before: 240, after: 120 } }),
-              new Paragraph({ text: `Gastrointestinal/Systemic Absorption: ${drugData.pk.absorption || "Data not available"}` }),
-              new Paragraph({ text: `Volume of Distribution: ${drugData.pk.volumeOfDistribution || "Data not available"}` }),
-              new Paragraph({ text: `Systemic Distribution Notes: ${drugData.pk.distribution || "Data not available"}` }),
-              new Paragraph({ text: `Metabolic Pathways: ${drugData.pk.metabolism || "Data not available"}` }),
-              new Paragraph({ text: `Elimination & Excretion: ${drugData.pk.excretion || "Data not available"}` }),
-              new Paragraph({ text: `Biological Half-life (t1/2): ${drugData.pk.halfLife || "Data not available"}` }),
-              new Paragraph({ text: `Plasma Protein Binding Rate: ${drugData.pk.proteinBinding || "Data not available"}` }),
-              new Paragraph({ text: `Bioavailability percentage: ${drugData.pk.bioavailability || "Data not available"}` }),
+          <h2 style="color: #112240; font-size: 18px; margin-top: 20px; margin-bottom: 10px; border-bottom: 1px solid #dddddd; padding-bottom: 4px;">
+            4. Pharmacokinetics (ADME)
+          </h2>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 12px; color: #000000;">
+            <tr>
+              <td style="width: 30%; font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Gastrointestinal/Systemic Absorption</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pk.absorption || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Volume of Distribution</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pk.volumeOfDistribution || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Systemic Distribution Notes</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pk.distribution || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Metabolic Pathways</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pk.metabolism || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Elimination & Excretion</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pk.excretion || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Biological Half-life (t1/2)</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pk.halfLife || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Plasma Protein Binding Rate</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pk.proteinBinding || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Bioavailability percentage</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.pk.bioavailability || "Data not available"}</td>
+            </tr>
+          </table>
 
-              // Section 5: Formulation
-              new Paragraph({ text: "5. Formulation & Storage Specifications", heading: HeadingLevel.HEADING_2, spacing: { before: 240, after: 120 } }),
-              new Paragraph({ text: `Available Dosage Forms: ${drugData.formulation.dosageForms || "Data not available"}` }),
-              new Paragraph({ text: `Strengths Profile: ${drugData.formulation.strengths || "Data not available"}` }),
-              new Paragraph({ text: `Routes of Administration: ${drugData.formulation.routeOfAdministration || "Data not available"}` }),
-              new Paragraph({ text: `Inactive Excipients: ${drugData.formulation.excipients || "Data not available"}` }),
-              new Paragraph({ text: `Clinical Storage Conditions: ${drugData.formulation.storageConditions || "Data not available"}` }),
-              new Paragraph({ text: `Stability Profiles: ${drugData.formulation.stabilityStudies || "Data not available"}` }),
+          <h2 style="color: #112240; font-size: 18px; margin-top: 20px; margin-bottom: 10px; border-bottom: 1px solid #dddddd; padding-bottom: 4px;">
+            5. Formulation & Storage Specifications
+          </h2>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 12px; color: #000000;">
+            <tr>
+              <td style="width: 30%; font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Available Dosage Forms</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.formulation.dosageForms || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Strengths Profile</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.formulation.strengths || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Routes of Administration</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.formulation.routeOfAdministration || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Inactive Excipients</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.formulation.excipients || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Clinical Storage Conditions</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.formulation.storageConditions || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Stability Profiles</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.formulation.stabilityStudies || "Data not available"}</td>
+            </tr>
+          </table>
 
-              // Section 6: Analytical Methods
-              new Paragraph({ text: "6. Analytical Specifications", heading: HeadingLevel.HEADING_2, spacing: { before: 240, after: 120 } }),
-              new Paragraph({ text: `UV Absorption Maxima (Lambda max): ${drugData.analytical.uv?.lambdaMax || "N/A"} (${drugData.analytical.uv?.solvent || "No solvent registered"})` }),
-              new Paragraph({ text: `FTIR Wave Peaks: ${drugData.analytical.ftir?.peaks || "Data not available"}` }),
-              new Paragraph({ text: `HPLC Column specs: ${drugData.analytical.hplc?.column || "Data not available"}` }),
-              new Paragraph({ text: `HPLC Mobile Phase: ${drugData.analytical.hplc?.mobilePhase || "Data not available"}` }),
-              new Paragraph({ text: `HPLC Retention Time: ${drugData.analytical.hplc?.retentionTime || "Data not available"}` }),
-              new Paragraph({ text: `LC-MS / Mass Spec ionization peaks: ${drugData.analytical.massSpec?.peaks || "Data not available"}` }),
-              new Paragraph({ text: `Dissolution Apparatus profile: ${drugData.analytical.dissolution?.apparatus || "Data not available"}` }),
+          <h2 style="color: #112240; font-size: 18px; margin-top: 20px; margin-bottom: 10px; border-bottom: 1px solid #dddddd; padding-bottom: 4px;">
+            6. Analytical Specifications
+          </h2>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 12px; color: #000000;">
+            <tr>
+              <td style="width: 30%; font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">UV Absorption Maxima (Lambda max)</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">
+                ${drugData.analytical.uv?.lambdaMax || "N/A"} (${drugData.analytical.uv?.solvent || "No solvent registered"})
+              </td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">FTIR Wave Peaks</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.analytical.ftir?.peaks || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">HPLC Column specs</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.analytical.hplc?.column || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">HPLC Mobile Phase</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.analytical.hplc?.mobilePhase || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">HPLC Retention Time</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.analytical.hplc?.retentionTime || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">LC-MS / Mass Spec ionization peaks</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">
+                ${drugData.analytical.massSpec?.fragmentation || drugData.analytical.massSpec?.peaks || "Data not available"}
+              </td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Dissolution Apparatus profile</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.analytical.dissolution?.apparatus || "Data not available"}</td>
+            </tr>
+          </table>
 
-              // Section 7: Regulatory
-              new Paragraph({ text: "7. Regulatory, Patent, & Monographs", heading: HeadingLevel.HEADING_2, spacing: { before: 240, after: 120 } }),
-              new Paragraph({ text: `USP Monograph listing: ${drugData.regulatory.monographUSP || "Data not available"}` }),
-              new Paragraph({ text: `BP Monograph listing: ${drugData.regulatory.monographBP || "Data not available"}` }),
-              new Paragraph({ text: `EP Monograph listing: ${drugData.regulatory.monographEP || "Data not available"}` }),
-              new Paragraph({ text: `Official FDA Approval Status: ${drugData.regulatory.approvalStatus || "Data not available"}` }),
-              new Paragraph({ text: `Patent holdings information: ${drugData.regulatory.patentInfo || "Data not available"}` }),
-              new Paragraph({ text: `Registered Clinical Trials: ${drugData.regulatory.clinicalTrialsLink || "Data not available"}` }),
+          <h2 style="color: #112240; font-size: 18px; margin-top: 20px; margin-bottom: 10px; border-bottom: 1px solid #dddddd; padding-bottom: 4px;">
+            7. Regulatory, Patent, & Monographs
+          </h2>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 25px; font-size: 12px; color: #000000;">
+            <tr>
+              <td style="width: 30%; font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">USP Monograph listing</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.regulatory.monographUSP || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">BP Monograph listing</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.regulatory.monographBP || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">EP Monograph listing</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.regulatory.monographEP || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Official FDA Approval Status</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.regulatory.approvalStatus || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Patent holdings information</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.regulatory.patentInfo || "Data not available"}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 6px; border: 1px solid #cccccc; background-color: #f5f5f5;">Registered Clinical Trials</td>
+              <td style="padding: 6px; border: 1px solid #cccccc; background-color: #ffffff;">${drugData.regulatory.clinicalTrialsLink || "Data not available"}</td>
+            </tr>
+          </table>
 
-              // Footer Divider & Disclaimer
-              new Paragraph({ text: "" }),
-              new Paragraph({
-                children: [
-                  new TextRun({ text: "Standard Disclaimer: ", bold: true, color: "E11D48" }),
-                  new TextRun({ text: "The information supplied is for academic research and industrial validation only. Do not rely on automated registries for clinical decisions. Data sourced from PubChem, ChEMBL, OpenFDA via PharmaNexus.", italic: true })
-                ],
-                spacing: { before: 400 }
-              })
-            ]
-          }
-        ]
-      });
+          <div style="border-top: 2px solid #112240; padding-top: 10px; font-size: 10px; color: #555555; text-align: justify; line-height: 1.4;">
+            <strong>Standard Disclaimer:</strong> The information supplied is for academic research and industrial validation only. 
+            Do not rely on automated registries for clinical decisions. Data sourced from PubChem, ChEMBL, OpenFDA via PharmaNexus.
+          </div>
+        </div>
+      `;
 
-      const blob = await Packer.toBlob(doc);
-      const link = document.createElement("a");
+      const html = '<html><head><meta charset="utf-8"></head><body>' + content + '</body></html>';
+      const blob = new Blob([html], { type: 'application/msword' });
+      const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = `${drugData.overview.genericName}_Monograph_Export.docx`;
+      link.download = drugName + '_Monograph.doc';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      showToast("Word document downloaded ✓");
     } catch (err: any) {
       console.error("Word export error:", err);
       alert("Failed to export Word document: " + err.message);
@@ -384,12 +563,20 @@ export default function ExportButton({ drugData }: ExportButtonProps) {
           /* Ensure our print monograph has complete visibility and occupies full width */
           .print-monograph-container {
             display: block !important;
+            visibility: visible !important;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
             background: #ffffff !important;
             color: #000000 !important;
             padding: 1.5in 0.75in !important;
             font-family: ui-sans-serif, system-ui, sans-serif !important;
             font-size: 11pt !important;
             line-height: 1.6 !important;
+          }
+          body > *:not(.print-monograph-container) {
+            display: none !important;
           }
         }
       ` }} />
@@ -424,7 +611,7 @@ export default function ExportButton({ drugData }: ExportButtonProps) {
             {/* PDF option */}
             <button
               onClick={handlePdfExport}
-              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-slate-300 hover:text-[#64FFDA] hover:bg-[#64FFDA]/5 text-left transition-all font-semibold"
+              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-slate-300 hover:text-[#64FFDA] hover:bg-[#64FFDA]/5 text-left transition-all font-semibold cursor-pointer"
               type="button"
             >
               <FileText className="w-4 h-4 text-indigo-400" />
@@ -434,7 +621,7 @@ export default function ExportButton({ drugData }: ExportButtonProps) {
             {/* Excel option */}
             <button
               onClick={handleExcelExport}
-              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-slate-300 hover:text-[#64FFDA] hover:bg-[#64FFDA]/5 text-left transition-all font-semibold"
+              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-slate-300 hover:text-[#64FFDA] hover:bg-[#64FFDA]/5 text-left transition-all font-semibold cursor-pointer"
               type="button"
             >
               <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
@@ -444,7 +631,7 @@ export default function ExportButton({ drugData }: ExportButtonProps) {
             {/* Word option */}
             <button
               onClick={handleWordExport}
-              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-slate-300 hover:text-[#64FFDA] hover:bg-[#64FFDA]/5 text-left transition-all font-semibold"
+              className="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-slate-300 hover:text-[#64FFDA] hover:bg-[#64FFDA]/5 text-left transition-all font-semibold cursor-pointer"
               type="button"
             >
               <Table className="w-4 h-4 text-sky-400" />
@@ -457,9 +644,12 @@ export default function ExportButton({ drugData }: ExportButtonProps) {
       {/* 
         PRINT MONOGRAPH CONTAINER:
         Hidden normally on-screen, but pops open when window.print() is executed
-        by using absolute styles and 'hidden print:block'
+        by using absolute styles and 'print-monograph-container'
       */}
-      <div className="hidden print-monograph-container text-black bg-white p-12 leading-relaxed space-y-8 max-w-4xl mx-auto font-sans">
+      <div 
+        className="print-monograph-container text-black bg-white p-12 leading-relaxed space-y-8 max-w-4xl mx-auto font-sans"
+        style={{ display: "none" }}
+      >
         <div className="border-b-4 border-black pb-4">
           <h1 className="text-3xl font-extrabold tracking-tight text-black">
             PharmaNexus Active Pharmaceutical Monograph
@@ -590,6 +780,30 @@ export default function ExportButton({ drugData }: ExportButtonProps) {
           <span>PharmaNexus Academic Registry Report</span>
         </div>
       </div>
+
+      {/* Floating Toast Notification */}
+      {toast && (
+        <div 
+          style={{
+            position: "fixed",
+            bottom: "24px",
+            right: "24px",
+            backgroundColor: "#112240",
+            border: "1px solid #64FFDA",
+            color: "#64FFDA",
+            padding: "10px 16px",
+            borderRadius: "8px",
+            zIndex: 9999,
+            fontFamily: "sans-serif",
+            fontSize: "13px",
+            fontWeight: "bold",
+            boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
+          }}
+          className="font-sans"
+        >
+          {toast}
+        </div>
+      )}
     </div>
   );
 }
