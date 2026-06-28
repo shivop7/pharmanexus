@@ -1,0 +1,762 @@
+import React, { useState, useEffect, useRef } from "react";
+import {
+  Search,
+  X,
+  Pill,
+  Loader2,
+  Sparkles,
+  ArrowRight,
+  FlaskConical,
+  Activity,
+  ShieldAlert,
+  Info,
+  Scale,
+  Check,
+  HelpCircle,
+  TrendingUp,
+  AlertCircle
+} from "lucide-react";
+import { fetchAutocompleteSuggestions, fetchDrugData } from "../services/api";
+import { FullDrugData } from "../types";
+import { motion, AnimatePresence } from "motion/react";
+
+// Helper to estimate listed adverse effects count
+function getAdverseEffectsCount(adverseEffects: string): number {
+  if (!adverseEffects || adverseEffects === "Data not available") return 0;
+  // Clean text and split by commas, semicolons, or "and" to count distinct items
+  const cleaned = adverseEffects.replace(/clinical trials|clinical studies|adverse reactions|adverse effects/gi, "");
+  const parts = cleaned.split(/,|\band\b|;/gi).map(p => p.trim()).filter(p => p.length > 2);
+  return Math.max(1, parts.length);
+}
+
+// Helper to score Pregnancy Category for safety (higher score is safer)
+function getPregnancyCategoryScore(categoryStr: string): number {
+  if (!categoryStr || categoryStr === "Data not available") return 3; // neutral default
+  const norm = categoryStr.toUpperCase();
+  if (norm.includes("CATEGORY A")) return 5;
+  if (norm.includes("CATEGORY B")) return 4;
+  if (norm.includes("CATEGORY C")) return 3;
+  if (norm.includes("CATEGORY D")) return 2;
+  if (norm.includes("CATEGORY X")) return 1;
+  
+  // Regex search for standalone letters A, B, C, D, X
+  const match = norm.match(/\b([A-BCDX])\b/);
+  if (match) {
+    const letter = match[1];
+    if (letter === "A") return 5;
+    if (letter === "B") return 4;
+    if (letter === "C") return 3;
+    if (letter === "D") return 2;
+    if (letter === "X") return 1;
+  }
+  return 3; // default neutral
+}
+
+// Helper to extract numeric percentage of Bioavailability
+function getBioavailabilityNum(bioavailStr: string): number {
+  if (!bioavailStr) return 0;
+  const match = bioavailStr.match(/(\d+)\s*%/);
+  return match ? parseInt(match[1], 10) : 0;
+}
+
+interface DrugSearchInputProps {
+  label: string;
+  placeholder: string;
+  onDrugSelected: (data: FullDrugData | null) => void;
+  onLoadingState: (loading: boolean) => void;
+  initialValue?: string;
+}
+
+function DrugSearchInput({
+  label,
+  placeholder,
+  onDrugSelected,
+  onLoadingState,
+  initialValue = ""
+}: DrugSearchInputProps) {
+  const [query, setQuery] = useState(initialValue);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedName, setSelectedName] = useState<string | null>(null);
+  
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Sync initialValue change
+  useEffect(() => {
+    if (initialValue) {
+      setQuery(initialValue);
+      handleSearch(initialValue);
+    }
+  }, [initialValue]);
+
+  // Autocomplete Suggestions
+  useEffect(() => {
+    if (!query || query.trim().length < 2 || selectedName === query) {
+      setSuggestions([]);
+      return;
+    }
+
+    const delayDebounce = setTimeout(async () => {
+      const list = await fetchAutocompleteSuggestions(query);
+      setSuggestions(list.filter((s) => s.toLowerCase() !== query.toLowerCase()));
+    }, 200);
+
+    return () => clearTimeout(delayDebounce);
+  }, [query, selectedName]);
+
+  // Handle click outside suggestions
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleSearch = async (searchTerm: string) => {
+    const trimmed = searchTerm.trim();
+    if (!trimmed) return;
+
+    setLoading(true);
+    onLoadingState(true);
+    setError(null);
+    setShowSuggestions(false);
+
+    try {
+      const data = await fetchDrugData(trimmed);
+      setSelectedName(data.overview.genericName);
+      setQuery(data.overview.genericName);
+      onDrugSelected(data);
+    } catch (err: any) {
+      console.error(`Error loading ${label}:`, err);
+      setError(err.message || "Drug not found in registries.");
+      onDrugSelected(null);
+    } finally {
+      setLoading(false);
+      onLoadingState(false);
+    }
+  };
+
+  const handleClear = () => {
+    setQuery("");
+    setSelectedName(null);
+    setError(null);
+    onDrugSelected(null);
+    setSuggestions([]);
+  };
+
+  return (
+    <div className="w-full relative" ref={containerRef}>
+      <label className="block text-xs font-mono font-bold text-slate-400 uppercase tracking-wider mb-2">
+        {label}
+      </label>
+      <div className="relative h-12 flex items-center bg-slate-900 border border-slate-800 rounded-xl focus-within:border-indigo-500/50 focus-within:shadow-[0_0_12px_rgba(99,102,241,0.15)] transition-all duration-300">
+        <div className="pl-3 text-slate-500">
+          <Search className="w-4 h-4" />
+        </div>
+        <input
+          type="text"
+          className="w-full h-full bg-transparent pl-2.5 pr-20 text-white placeholder-slate-500 text-xs sm:text-sm outline-none font-sans font-medium"
+          placeholder={placeholder}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setShowSuggestions(true);
+          }}
+          onFocus={() => setShowSuggestions(true)}
+          disabled={loading}
+        />
+        
+        {loading && (
+          <div className="absolute right-12 text-indigo-400">
+            <Loader2 className="w-4 h-4 animate-spin" />
+          </div>
+        )}
+
+        {query && (
+          <button
+            onClick={handleClear}
+            className="absolute right-2 text-slate-500 hover:text-slate-300 p-1 cursor-pointer"
+            type="button"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+
+        {!selectedName && query.trim() && !loading && (
+          <button
+            onClick={() => handleSearch(query)}
+            className="absolute right-2 px-3 py-1 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 hover:text-indigo-300 text-[10px] font-bold uppercase tracking-wider rounded border border-indigo-500/30 transition-all cursor-pointer"
+            type="button"
+          >
+            Load
+          </button>
+        )}
+      </div>
+
+      {/* Suggestion list */}
+      {showSuggestions && suggestions.length > 0 && (
+        <div className="absolute top-full left-0 right-0 mt-1 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl overflow-hidden z-30 divide-y divide-slate-800/50 max-h-[200px] overflow-y-auto">
+          {suggestions.map((s) => (
+            <button
+              key={s}
+              onClick={() => {
+                setQuery(s);
+                setSelectedName(s);
+                handleSearch(s);
+              }}
+              className="w-full flex items-center gap-2 px-3.5 py-2.5 text-xs text-slate-300 hover:bg-slate-800/40 text-left transition-colors font-sans"
+              type="button"
+            >
+              <Pill className="w-3.5 h-3.5 text-[#64FFDA] flex-shrink-0" />
+              <span>{s}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <p className="mt-1 text-[10px] font-mono font-medium text-rose-400 flex items-center gap-1">
+          <AlertCircle className="w-3.5 h-3.5" /> {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function CompareDrugs() {
+  const [drugA, setDrugA] = useState<FullDrugData | null>(null);
+  const [drugB, setDrugB] = useState<FullDrugData | null>(null);
+  
+  const [loadingA, setLoadingA] = useState(false);
+  const [loadingB, setLoadingB] = useState(false);
+
+  // Example comparison pairs to preload
+  const [presetQuery, setPresetQuery] = useState<{ a: string; b: string } | null>(null);
+
+  // AI Compare states
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResult, setAiResult] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  // Trigger preset load
+  const loadPreset = (aName: string, bName: string) => {
+    setDrugA(null);
+    setDrugB(null);
+    setAiResult(null);
+    setAiError(null);
+    setPresetQuery({ a: aName, b: bName });
+  };
+
+  const handleAiCompare = async () => {
+    if (!drugA || !drugB) return;
+    setAiLoading(true);
+    setAiResult(null);
+    setAiError(null);
+
+    try {
+      const res = await fetch("/api/gemini/compare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ drugA, drugB })
+      });
+      if (!res.ok) {
+        throw new Error("Failed to compile AI comparison from pharmaceutical endpoints.");
+      }
+      const data = await res.json();
+      setAiResult(data.text);
+    } catch (err: any) {
+      console.error("AI Compare error:", err);
+      setAiError(err.message || "An unexpected error occurred during AI analysis.");
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  // Compare highlighting helpers
+  const getCellHighlight = (rowId: string, isDrugA: boolean) => {
+    if (!drugA || !drugB) return "neutral";
+
+    if (rowId === "bioavailability") {
+      const bioA = getBioavailabilityNum(drugA.pk.bioavailability);
+      const bioB = getBioavailabilityNum(drugB.pk.bioavailability);
+      if (bioA === 0 || bioB === 0 || bioA === bioB) return "neutral";
+      if (isDrugA) {
+        return bioA > bioB ? "better" : "worse";
+      } else {
+        return bioB > bioA ? "better" : "worse";
+      }
+    }
+
+    if (rowId === "adverse_count") {
+      const countA = getAdverseEffectsCount(drugA.pharmacology.adverseEffects);
+      const countB = getAdverseEffectsCount(drugB.pharmacology.adverseEffects);
+      if (countA === 0 || countB === 0 || countA === countB) return "neutral";
+      if (isDrugA) {
+        return countA < countB ? "better" : "worse"; // fewer adverse effects is safer
+      } else {
+        return countB < countA ? "better" : "worse";
+      }
+    }
+
+    if (rowId === "pregnancy") {
+      const scoreA = getPregnancyCategoryScore(drugA.pharmacology.pregnancyCategory);
+      const scoreB = getPregnancyCategoryScore(drugB.pharmacology.pregnancyCategory);
+      if (scoreA === scoreB) return "neutral";
+      if (isDrugA) {
+        return scoreA > scoreB ? "better" : "worse"; // higher score is safer
+      } else {
+        return scoreB > scoreA ? "better" : "worse";
+      }
+    }
+
+    return "neutral";
+  };
+
+  const getHighlightClass = (highlight: "better" | "worse" | "neutral") => {
+    if (highlight === "better") {
+      return "bg-emerald-950/25 border border-emerald-500/30 text-emerald-300 font-medium";
+    }
+    if (highlight === "worse") {
+      return "bg-rose-950/20 border border-rose-500/20 text-rose-300/90";
+    }
+    return "bg-[#090d16]/40 border border-slate-800/60 text-slate-300";
+  };
+
+  // Check if both drugs are loaded
+  const bothLoaded = drugA && drugB;
+
+  return (
+    <div className="space-y-8 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4">
+      
+      {/* HEADER ROW */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+        <div>
+          <h1 className="text-3xl font-extrabold text-white flex items-center gap-2.5">
+            <Scale className="w-8 h-8 text-[#64FFDA] drop-shadow-[0_0_8px_rgba(100,255,218,0.3)]" />
+            Active Pharmaceutical Comparison Tool
+          </h1>
+          <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+            Perform side-by-side comparative monograph reviews across PubChem chemical descriptors, ChEMBL profiles, and FDA clinical metrics.
+          </p>
+        </div>
+        
+        {/* Chips for fast loading examples */}
+        <div className="flex items-center gap-2 flex-wrap text-xs">
+          <span className="text-slate-500 font-mono text-[11px] font-bold uppercase">Quick Presets:</span>
+          {[
+            { label: "Aspirin vs Ibuprofen", a: "Aspirin", b: "Ibuprofen" },
+            { label: "Metformin vs Glipizide", a: "Metformin", b: "Glipizide" },
+            { label: "Sildenafil vs Tadalafil", a: "Sildenafil", b: "Tadalafil" }
+          ].map((pair) => (
+            <button
+              key={pair.label}
+              onClick={() => loadPreset(pair.a, pair.b)}
+              disabled={loadingA || loadingB || aiLoading}
+              className="px-3 py-1.5 rounded-lg bg-[#112240]/40 border border-slate-800 text-[#64FFDA] hover:text-white hover:bg-indigo-600/20 hover:border-indigo-500/30 text-[11px] font-medium transition-all cursor-pointer disabled:opacity-50"
+            >
+              {pair.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* SEARCH CONSOLE GRID */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#050811] border border-slate-800/80 p-6 rounded-2xl relative">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex items-center justify-center w-8 h-8 rounded-full bg-slate-900 border border-slate-800 text-indigo-400 font-mono text-xs font-bold shadow-lg z-10 pointer-events-none">
+          VS
+        </div>
+
+        <DrugSearchInput
+          label="Drug A (Reference Compound)"
+          placeholder="Type name (e.g., Aspirin, Paracetamol...)"
+          onDrugSelected={setDrugA}
+          onLoadingState={setLoadingA}
+          initialValue={presetQuery?.a}
+        />
+
+        <DrugSearchInput
+          label="Drug B (Comparator Compound)"
+          placeholder="Type name (e.g., Ibuprofen, Celecoxib...)"
+          onDrugSelected={setDrugB}
+          onLoadingState={setLoadingB}
+          initialValue={presetQuery?.b}
+        />
+      </div>
+
+      {/* MAIN VIEW CONTENT */}
+      {bothLoaded ? (
+        <div className="space-y-8 animate-fadeIn">
+          
+          {/* AI COMPARE BUTTON & SECTION */}
+          <div className="bg-gradient-to-r from-[#112240]/60 to-[#070913]/90 border border-[#64FFDA]/20 p-6 rounded-2xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-[#64FFDA]/5 rounded-full blur-[80px] pointer-events-none" />
+            
+            <div className="space-y-1.5 flex-1 relative z-10">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase text-[#64FFDA] bg-[#64FFDA]/10 px-2.5 py-1 rounded">
+                <Sparkles className="w-3 h-3 text-[#64FFDA]" /> Gemini Clinical Synthesis
+              </span>
+              <h3 className="text-base font-bold text-white font-sans">
+                AI Pharmacological Comparison Report
+              </h3>
+              <p className="text-xs text-slate-400 leading-normal max-w-xl">
+                Compare these substances using Gemini 3.5. Generates an evidence-backed analysis summarizing structural, kinetic, and safety trade-offs, concluding with preference recommendations.
+              </p>
+            </div>
+
+            <button
+              onClick={handleAiCompare}
+              disabled={aiLoading}
+              className="relative z-10 flex items-center justify-center gap-2 px-6 py-3 bg-[#64FFDA] hover:bg-[#50ccae] disabled:bg-slate-800 disabled:text-slate-500 text-[#0A192F] font-bold text-xs uppercase tracking-wider rounded-xl cursor-pointer shadow-lg active:scale-95 transition-all w-full md:w-auto"
+            >
+              {aiLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> Synthesizing Drug Profiles...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4" /> AI Compare
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* AI Compare Results with Motion Animate */}
+          <AnimatePresence>
+            {(aiResult || aiError) && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden"
+              >
+                {aiResult && (
+                  <div className="p-6 rounded-2xl border border-indigo-500/20 bg-indigo-950/10 text-slate-200 text-xs sm:text-sm leading-relaxed space-y-4 shadow-inner relative">
+                    <div className="absolute top-4 right-4 text-indigo-400">
+                      <Check className="w-5 h-5" />
+                    </div>
+                    <p className="font-medium font-sans pr-6 text-slate-300">
+                      {aiResult}
+                    </p>
+                    <div className="text-[10px] font-mono text-indigo-400 border-t border-indigo-900/40 pt-2 flex items-center gap-1">
+                      <Sparkles className="w-3 h-3" /> Report generated in real-time by PharmaNexus AI via Gemini 3.5 Flash
+                    </div>
+                  </div>
+                )}
+                
+                {aiError && (
+                  <div className="p-4 rounded-xl border border-rose-500/20 bg-rose-500/5 text-rose-300 text-xs flex items-center gap-3">
+                    <ShieldAlert className="w-5 h-5 flex-shrink-0 text-rose-400" />
+                    <span>{aiError}</span>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* SIDE-BY-SIDE COMPARISON TABLE */}
+          <div className="border border-slate-800/80 rounded-2xl overflow-hidden bg-[#050811] shadow-xl">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse table-fixed">
+                <thead>
+                  <tr className="border-b border-slate-800 bg-[#080b14]">
+                    <th className="w-[180px] sm:w-[240px] px-4 py-4 text-xs font-mono text-slate-400 font-bold uppercase tracking-wider">
+                      Specification Row
+                    </th>
+                    <th className="px-4 py-4 text-xs font-bold text-[#64FFDA] border-l border-slate-800 font-sans tracking-wide">
+                      A: {drugA.overview.genericName}
+                    </th>
+                    <th className="px-4 py-4 text-xs font-bold text-[#64FFDA] border-l border-slate-800 font-sans tracking-wide">
+                      B: {drugB.overview.genericName}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60 text-xs font-sans">
+                  
+                  {/* Molecular Formula */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono">
+                      Molecular Formula
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-white font-mono font-medium">
+                      {drugA.structure.molecularFormula}
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-white font-mono font-medium">
+                      {drugB.structure.molecularFormula}
+                    </td>
+                  </tr>
+
+                  {/* Molecular Weight */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono">
+                      Molecular Weight
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-200 font-mono">
+                      {drugA.structure.molecularWeight}
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-200 font-mono">
+                      {drugB.structure.molecularWeight}
+                    </td>
+                  </tr>
+
+                  {/* LogP */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono">
+                      LogP (Lipophilicity)
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-200 font-mono">
+                      {drugA.properties.logP}
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-200 font-mono">
+                      {drugB.properties.logP}
+                    </td>
+                  </tr>
+
+                  {/* pKa */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono">
+                      pKa (Ionization Index)
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-300 leading-relaxed">
+                      {drugA.properties.pKa}
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-300 leading-relaxed">
+                      {drugB.properties.pKa}
+                    </td>
+                  </tr>
+
+                  {/* Solubility */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono">
+                      Solubility
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-300 leading-relaxed truncate-3-lines">
+                      {drugA.properties.solubility}
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-300 leading-relaxed truncate-3-lines">
+                      {drugB.properties.solubility}
+                    </td>
+                  </tr>
+
+                  {/* Melting Point */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono">
+                      Melting Point
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-300 font-mono">
+                      {drugA.properties.meltingPoint}
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-300 font-mono">
+                      {drugB.properties.meltingPoint}
+                    </td>
+                  </tr>
+
+                  {/* Half-life */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono">
+                      Half-life
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-200">
+                      {drugA.pk.halfLife}
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-200">
+                      {drugB.pk.halfLife}
+                    </td>
+                  </tr>
+
+                  {/* Protein Binding */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono">
+                      Protein Binding
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-200">
+                      {drugA.pk.proteinBinding}
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-200">
+                      {drugB.pk.proteinBinding}
+                    </td>
+                  </tr>
+
+                  {/* Bioavailability */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono flex items-center gap-1.5">
+                      Bioavailability
+                      <span className="text-slate-500 font-normal hover:text-[#64FFDA] cursor-help" title="Higher bioavailability represents better absorption. Cell highlighted in green where significantly higher.">
+                        <HelpCircle className="w-3.5 h-3.5" />
+                      </span>
+                    </td>
+                    <td className={`px-4 py-3.5 border-l border-slate-800 transition-colors duration-300 ${getHighlightClass(getCellHighlight("bioavailability", true))}`}>
+                      {drugA.pk.bioavailability}
+                    </td>
+                    <td className={`px-4 py-3.5 border-l border-slate-800 transition-colors duration-300 ${getHighlightClass(getCellHighlight("bioavailability", false))}`}>
+                      {drugB.pk.bioavailability}
+                    </td>
+                  </tr>
+
+                  {/* Mechanism of Action */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono">
+                      Mechanism of Action
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-300 leading-relaxed text-xs line-clamp-3 hover:line-clamp-none pr-3 py-4">
+                      {drugA.pharmacology.mechanismOfAction}
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-300 leading-relaxed text-xs line-clamp-3 hover:line-clamp-none pr-3 py-4">
+                      {drugB.pharmacology.mechanismOfAction}
+                    </td>
+                  </tr>
+
+                  {/* Drug Class */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono">
+                      Drug Class
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-300">
+                      {drugA.overview.drugClass || "N/A"}
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-300">
+                      {drugB.overview.drugClass || "N/A"}
+                    </td>
+                  </tr>
+
+                  {/* ATC Code */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono">
+                      ATC Code
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-300 font-mono">
+                      {drugA.overview.atcCode}
+                    </td>
+                    <td className="px-4 py-3.5 border-l border-slate-800 text-slate-300 font-mono">
+                      {drugB.overview.atcCode}
+                    </td>
+                  </tr>
+
+                  {/* Adverse Effects Count */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono flex items-center gap-1.5">
+                      Adverse Effects Listed
+                      <span className="text-slate-500 font-normal hover:text-[#64FFDA] cursor-help" title="Fewer reported adverse events represents a safer profile. Cell highlighted in green where count is lower.">
+                        <HelpCircle className="w-3.5 h-3.5" />
+                      </span>
+                    </td>
+                    <td className={`px-4 py-3.5 border-l border-slate-800 transition-colors duration-300 ${getHighlightClass(getCellHighlight("adverse_count", true))}`}>
+                      <div className="font-semibold">{getAdverseEffectsCount(drugA.pharmacology.adverseEffects)} listed effects</div>
+                      <div className="text-[10px] text-slate-400 mt-1 line-clamp-2 hover:line-clamp-none leading-relaxed">
+                        {drugA.pharmacology.adverseEffects}
+                      </div>
+                    </td>
+                    <td className={`px-4 py-3.5 border-l border-slate-800 transition-colors duration-300 ${getHighlightClass(getCellHighlight("adverse_count", false))}`}>
+                      <div className="font-semibold">{getAdverseEffectsCount(drugB.pharmacology.adverseEffects)} listed effects</div>
+                      <div className="text-[10px] text-slate-400 mt-1 line-clamp-2 hover:line-clamp-none leading-relaxed">
+                        {drugB.pharmacology.adverseEffects}
+                      </div>
+                    </td>
+                  </tr>
+
+                  {/* Pregnancy Category */}
+                  <tr>
+                    <td className="px-4 py-3.5 font-semibold text-slate-400 font-mono flex items-center gap-1.5">
+                      Pregnancy Category
+                      <span className="text-slate-500 font-normal hover:text-[#64FFDA] cursor-help" title="FDA Pregnancy Category (A > B > C > D > X in safety). Cell highlighted in green where safety category is superior.">
+                        <HelpCircle className="w-3.5 h-3.5" />
+                      </span>
+                    </td>
+                    <td className={`px-4 py-3.5 border-l border-slate-800 transition-colors duration-300 ${getHighlightClass(getCellHighlight("pregnancy", true))}`}>
+                      <div className="font-semibold">
+                        {drugA.pharmacology.pregnancyCategory.split("...")[0]}
+                      </div>
+                    </td>
+                    <td className={`px-4 py-3.5 border-l border-slate-800 transition-colors duration-300 ${getHighlightClass(getCellHighlight("pregnancy", false))}`}>
+                      <div className="font-semibold">
+                        {drugB.pharmacology.pregnancyCategory.split("...")[0]}
+                      </div>
+                    </td>
+                  </tr>
+
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* 2D STRUCTURES SIDE BY SIDE AT BOTTOM */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-bold text-slate-300 uppercase tracking-widest font-mono flex items-center gap-2">
+              <FlaskConical className="w-4 h-4 text-indigo-400" />
+              Skeletal Formula Comparisons (2D)
+            </h3>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              
+              {/* Structure A */}
+              <div className="bg-white border border-slate-850 rounded-2xl p-6 flex flex-col items-center justify-between shadow-xl relative overflow-hidden h-[340px]">
+                <div className="absolute top-3 left-3 bg-slate-100 text-[10px] text-slate-600 px-3 py-1 rounded-full border border-slate-200 font-mono font-bold">
+                  2D Structural Formula A
+                </div>
+                
+                <div className="flex-1 flex items-center justify-center w-full mt-6">
+                  {drugA.overview.cid && drugA.overview.cid !== "Data not available" ? (
+                    <img
+                      src={`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${drugA.overview.cid}/PNG`}
+                      alt={`${drugA.overview.genericName} 2D skeletal formula`}
+                      className="max-h-48 object-contain mix-blend-multiply transition-transform hover:scale-105"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span className="text-xs font-mono text-slate-400">Skeletal view not found in PubChem</span>
+                  )}
+                </div>
+
+                <div className="text-center mt-3">
+                  <h4 className="text-sm font-bold text-slate-800">{drugA.overview.genericName}</h4>
+                  <span className="text-[10px] font-mono text-slate-400">PubChem CID: {drugA.overview.cid}</span>
+                </div>
+              </div>
+
+              {/* Structure B */}
+              <div className="bg-white border border-slate-850 rounded-2xl p-6 flex flex-col items-center justify-between shadow-xl relative overflow-hidden h-[340px]">
+                <div className="absolute top-3 left-3 bg-slate-100 text-[10px] text-slate-600 px-3 py-1 rounded-full border border-slate-200 font-mono font-bold">
+                  2D Structural Formula B
+                </div>
+                
+                <div className="flex-1 flex items-center justify-center w-full mt-6">
+                  {drugB.overview.cid && drugB.overview.cid !== "Data not available" ? (
+                    <img
+                      src={`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${drugB.overview.cid}/PNG`}
+                      alt={`${drugB.overview.genericName} 2D skeletal formula`}
+                      className="max-h-48 object-contain mix-blend-multiply transition-transform hover:scale-105"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span className="text-xs font-mono text-slate-400">Skeletal view not found in PubChem</span>
+                  )}
+                </div>
+
+                <div className="text-center mt-3">
+                  <h4 className="text-sm font-bold text-slate-800">{drugB.overview.genericName}</h4>
+                  <span className="text-[10px] font-mono text-slate-400">PubChem CID: {drugB.overview.cid}</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      ) : (
+        /* PLACEHOLDER OR INITIAL STATE */
+        <div className="flex flex-col items-center justify-center text-center p-12 border border-dashed border-slate-800 rounded-3xl bg-[#03060f]/40 min-h-[300px]">
+          <span className="text-4xl animate-pulse">⚖️</span>
+          <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider font-mono mt-4">Waiting for inputs</h3>
+          <p className="text-xs text-slate-500 max-w-sm mt-1.5 leading-relaxed">
+            Please search and load both Drug A and Drug B compounds above to map side-by-side molecular specifications and clinical properties.
+          </p>
+        </div>
+      )}
+
+    </div>
+  );
+}

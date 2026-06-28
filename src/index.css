@@ -1,0 +1,136 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-mono: "Fira Code", monospace;
+
+  --color-sleek-bg: #0A192F;
+  --color-sleek-panel: #112240;
+  --color-sleek-border: #233554;
+  --color-sleek-text: #CCD6F6;
+  --color-sleek-accent: #64FFDA;
+  --color-sleek-darkbg: #020C1B;
+
+  /* Override standard slate classes so the whole app inherits the Sleek theme colors seamlessly */
+  --color-slate-950: #0A192F;
+  --color-slate-900: #112240;
+  --color-slate-800: #233554;
+  --color-slate-700: #1B2A4A;
+  --color-slate-600: #5F7396;
+  --color-slate-500: #8892B0;
+  --color-slate-400: #A8B2D1;
+  --color-slate-300: #CCD6F6;
+  --color-slate-200: #E6F1FF;
+  --color-slate-100: #F8FAFC;
+
+  /* Override indigo classes to resolve to the brand's sleek-accent neon-teal color */
+  --color-indigo-950: #0A192F;
+  --color-indigo-900: #1B2A4A;
+  --color-indigo-800: #233554;
+  --color-indigo-700: #1B2A4A;
+  --color-indigo-600: #64FFDA;
+  --color-indigo-500: #64FFDA;
+  --color-indigo-400: #64FFDA;
+  --color-indigo-300: #64FFDA;
+  --color-indigo-200: #64FFDA;
+  --color-indigo-100: #A8B2D1;
+}
+
+/* Custom CSS overrides for perfect Sleek theme contrast and typography */
+body {
+  background-color: #0A192F;
+  color: #CCD6F6;
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+h1, h2, h3, .font-display {
+  font-family: "Space Grotesk", sans-serif;
+}
+
+/* Primary buttons with high contrast text on teal backgrounds */
+button.bg-indigo-600,
+button.bg-indigo-500,
+a.bg-indigo-600,
+a.bg-indigo-500,
+.btn-primary {
+  color: #0A192F !important;
+  background-color: #64FFDA !important;
+  font-weight: 600 !important;
+  transition: all 0.2s ease-in-out;
+}
+
+button.bg-indigo-600:hover,
+button.bg-indigo-500:hover,
+a.bg-indigo-600:hover,
+a.bg-indigo-500:hover,
+.btn-primary:hover {
+  background-color: #52e0be !important;
+  box-shadow: 0 0 12px rgba(100, 255, 218, 0.4);
+}
+
+button.bg-indigo-600 svg,
+button.bg-indigo-500 svg,
+a.bg-indigo-600 svg,
+a.bg-indigo-500 svg,
+.btn-primary svg {
+  stroke: #0A192F !important;
+}
+
+/* Custom scrollbars */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #0A192F;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #233554;
+  border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #64FFDA;
+}
+
+/* Redesign Background Animations & Glowing Effects */
+@keyframes drift {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(40px, -60px) rotate(180deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(360deg);
+  }
+}
+
+.animate-drift-slow-1 {
+  animation: drift 32s ease-in-out infinite;
+}
+
+.animate-drift-slow-2 {
+  animation: drift 45s ease-in-out infinite;
+}
+
+@keyframes pulseGreen {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
+  }
+  50% {
+    transform: scale(1.3);
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+}
+
+.animate-pulse-green {
+  animation: pulseGreen 2.5s infinite;
+}
+
+.text-glow-teal {
+  text-shadow: 0 0 12px rgba(100, 255, 218, 0.5);
+}
+
