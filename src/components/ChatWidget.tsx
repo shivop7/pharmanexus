@@ -33,6 +33,11 @@ export default function ChatWidget({ drugData }: ChatWidgetProps) {
 
   // Load chat history from sessionStorage
   useEffect(() => {
+    console.log("Checking Gemini API key configuration (Chat):", (import.meta as any).env?.VITE_GEMINI_API_KEY ? "Loaded successfully" : "Not found in environment");
+  }, []);
+
+  // Load chat history from sessionStorage
+  useEffect(() => {
     const cachedHistory = sessionStorage.getItem(cacheKey);
     if (cachedHistory) {
       try {
@@ -122,7 +127,7 @@ export default function ChatWidget({ drugData }: ChatWidgetProps) {
       const errorMsg: Message = {
         id: crypto.randomUUID(),
         role: "assistant",
-        content: "I apologize, but I encountered an error communicating with my clinical logic server. Please try again.",
+        content: "AI features unavailable — check API key configuration",
         timestamp: new Date()
       };
       saveMessages([...updatedHistory, errorMsg]);

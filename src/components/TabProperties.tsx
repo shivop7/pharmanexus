@@ -36,7 +36,7 @@ export default function TabProperties({ properties }: TabPropertiesProps) {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h2 className="text-xl font-bold text-white flex items-center gap-2">
+        <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
           <Beaker className="w-5 h-5 text-indigo-400" />
           Physicochemical Properties
         </h2>
@@ -45,8 +45,8 @@ export default function TabProperties({ properties }: TabPropertiesProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Physical Properties Table */}
-        <div className="p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-4">
-          <h3 className="text-base font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800/80 pb-2">
+        <div className="p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-4">
+          <h3 className="text-sm sm:text-base font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800/80 pb-2">
             <Activity className="w-4.5 h-4.5 text-indigo-400" />
             Physical State & Experimental Properties
           </h3>
@@ -56,17 +56,17 @@ export default function TabProperties({ properties }: TabPropertiesProps) {
               const hasData = field.value && field.value !== "Data not available";
               const isLongField = ["Solubility", "Stability", "Polymorphism"].includes(field.label);
               return (
-                <div key={field.label} className="grid grid-cols-3 py-3 text-xs sm:text-sm font-sans hover:bg-slate-900/40 px-2 rounded-lg transition-colors items-start">
-                  <span className="text-slate-400 font-medium col-span-1 pt-1">{field.label}</span>
-                  <div className="col-span-2">
+                <div key={field.label} className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 py-3 text-xs sm:text-sm font-sans hover:bg-slate-900/40 px-2 rounded-lg transition-colors items-start">
+                  <span className="text-slate-400 font-medium sm:col-span-1 sm:pt-1">{field.label}</span>
+                  <div className="sm:col-span-2">
                     {isLongField ? (
                       <CollapsibleTextBox collapsedHeight={100} boxBg="slate-900">
-                        <span className={`font-mono break-words ${hasData ? "text-indigo-300" : "text-slate-600 italic"}`}>
+                        <span className={`font-mono break-words text-xs sm:text-sm ${hasData ? "text-indigo-300" : "text-slate-600 italic"}`}>
                           {field.value || "Data not available — add manually"}
                         </span>
                       </CollapsibleTextBox>
                     ) : (
-                      <span className={`font-mono break-words ${hasData ? "text-indigo-300" : "text-slate-600 italic"}`}>
+                      <span className={`font-mono break-words text-xs sm:text-sm ${hasData ? "text-indigo-300" : "text-slate-600 italic"}`}>
                         {field.value || "Data not available — add manually"}
                       </span>
                     )}
@@ -79,8 +79,8 @@ export default function TabProperties({ properties }: TabPropertiesProps) {
 
         {/* Chemical/Molecular Attributes */}
         <div className="space-y-6">
-          <div className="p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-4">
-            <h3 className="text-base font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800/80 pb-2">
+          <div className="p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-4">
+            <h3 className="text-sm sm:text-base font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800/80 pb-2">
               <Beaker className="w-4.5 h-4.5 text-indigo-400" />
               Calculated Chemical Descriptors
             </h3>
@@ -89,9 +89,9 @@ export default function TabProperties({ properties }: TabPropertiesProps) {
               {chemicalFields.map((field) => {
                 const hasData = field.value && field.value !== "Data not available";
                 return (
-                  <div key={field.label} className="grid grid-cols-3 py-3.5 text-xs sm:text-sm font-sans hover:bg-slate-900/40 px-2 rounded-lg transition-colors">
-                    <span className="text-slate-400 font-medium col-span-2 pr-2">{field.label}</span>
-                    <span className={`col-span-1 text-right font-mono font-semibold ${hasData ? "text-indigo-300" : "text-slate-600 italic"}`}>
+                  <div key={field.label} className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-2 py-3.5 text-xs sm:text-sm font-sans hover:bg-slate-900/40 px-2 rounded-lg transition-colors">
+                    <span className="text-slate-400 font-medium sm:col-span-2 pr-2">{field.label}</span>
+                    <span className={`sm:col-span-1 text-left sm:text-right font-mono font-semibold text-xs sm:text-sm ${hasData ? "text-indigo-300" : "text-slate-600 italic"}`}>
                       {field.value || "Data not available"}
                     </span>
                   </div>
@@ -100,7 +100,7 @@ export default function TabProperties({ properties }: TabPropertiesProps) {
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl border border-dashed border-slate-800 bg-slate-900/10 text-xs text-slate-500 leading-relaxed font-mono">
+          <div className="p-3 sm:p-5 rounded-2xl border border-dashed border-slate-800 bg-slate-900/10 text-[10px] sm:text-xs text-slate-500 leading-relaxed font-mono">
             💡 Calculated descriptors correspond to neutral molecule states optimized under PubChem rules. Real experimental pKa and solubility profiles might vary based on pH levels and salt forms used in commercial formulations.
           </div>
         </div>

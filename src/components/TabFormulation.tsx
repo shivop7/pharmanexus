@@ -69,7 +69,7 @@ export default function TabFormulation({ formulation, onUpdate }: TabFormulation
       {/* Header controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+          <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
             <FileText className="w-5 h-5 text-indigo-400" />
             Formulation & Pharmacodynamics
           </h2>
@@ -100,7 +100,7 @@ export default function TabFormulation({ formulation, onUpdate }: TabFormulation
         </div>
       </div>
 
-      <div className="p-6 rounded-2xl border border-slate-800 bg-slate-900/20">
+      <div className="p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/20">
         <div className="space-y-6">
           {fields.map((f) => {
             const val = formData[f.key];
@@ -108,20 +108,20 @@ export default function TabFormulation({ formulation, onUpdate }: TabFormulation
 
             return (
               <div key={f.key} className="space-y-2 border-b border-slate-800/50 last:border-none pb-4 last:pb-0">
-                <label className="block text-xs font-mono font-semibold text-slate-400 uppercase tracking-wider">
+                <label className="block text-[10px] sm:text-xs font-mono font-semibold text-slate-400 uppercase tracking-wider">
                   {f.label}
                 </label>
                 {isEditing ? (
                   <textarea
                     rows={2}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-200 text-sm focus:border-indigo-500 outline-none transition-colors font-sans"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 sm:px-4 sm:py-3 text-slate-200 text-xs sm:text-sm focus:border-indigo-500 outline-none transition-colors font-sans"
                     placeholder={f.placeholder}
                     value={val}
                     onChange={(e) => setFormData({ ...formData, [f.key]: e.target.value })}
                   />
                 ) : (
                   <CollapsibleTextBox>
-                    {val}
+                    <span className="text-xs sm:text-sm leading-relaxed">{val}</span>
                   </CollapsibleTextBox>
                 )}
               </div>

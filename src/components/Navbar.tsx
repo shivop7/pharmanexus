@@ -2,8 +2,8 @@ import { Pill } from "lucide-react";
 
 interface NavbarProps {
   onBackToHome: () => void;
-  activeView: "search" | "compare" | "interactions" | "bookmarks";
-  onViewChange: (view: "search" | "compare" | "interactions" | "bookmarks") => void;
+  activeView: "search" | "compare" | "interactions" | "bookmarks" | "about";
+  onViewChange: (view: "search" | "compare" | "interactions" | "bookmarks" | "about") => void;
   bookmarkCount: number;
 }
 
@@ -15,6 +15,8 @@ export default function Navbar({ onBackToHome, activeView, onViewChange, bookmar
       onViewChange("interactions");
     } else if (name.startsWith("Bookmarks")) {
       onViewChange("bookmarks");
+    } else if (name === "About") {
+      onViewChange("about");
     } else {
       // Elegant, non-disruptive feedback for visual links
       console.log(`${name} navigation clicked`);
@@ -53,10 +55,12 @@ export default function Navbar({ onBackToHome, activeView, onViewChange, bookmar
             const isCompareLink = link === "Compare";
             const isInteractionsLink = link === "Interactions";
             const isBookmarksLink = link.startsWith("Bookmarks");
+            const isAboutLink = link === "About";
             const isLinkActive = 
               (isCompareLink && activeView === "compare") || 
               (isInteractionsLink && activeView === "interactions") ||
-              (isBookmarksLink && activeView === "bookmarks");
+              (isBookmarksLink && activeView === "bookmarks") ||
+              (isAboutLink && activeView === "about");
             return (
               <button
                 key={link}

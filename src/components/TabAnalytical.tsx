@@ -49,6 +49,10 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
   const [suggestionsError, setSuggestionsError] = useState<string | null>(null);
 
   useEffect(() => {
+    console.log("Checking Gemini API key configuration (Analytical):", (import.meta as any).env?.VITE_GEMINI_API_KEY ? "Loaded successfully" : "Not found in environment");
+  }, []);
+
+  useEffect(() => {
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) {
       try {
@@ -168,7 +172,7 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
       setSuggestions(parsed);
     } catch (err: any) {
       console.error("Analytical suggestions generation failed:", err);
-      setSuggestionsError("Unable to communicate with the chemistry logic engine. Please try again.");
+      setSuggestionsError("AI features unavailable — check API key configuration");
     } finally {
       setSuggestionsLoading(false);
     }
@@ -292,8 +296,8 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3.5 text-xs">
-                    <div className="col-span-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 text-xs">
+                    <div className="sm:col-span-2">
                       <span className="block text-slate-500 font-mono">Column:</span>
                       <span className={getPlaceholderStyle(methods.hplc.column)}>{renderFieldValue(methods.hplc.column)}</span>
                     </div>
@@ -378,8 +382,8 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3.5 text-xs">
-                    <div className="col-span-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 text-xs">
+                    <div className="sm:col-span-2">
                       <span className="block text-slate-500 font-mono">Column:</span>
                       <span className={getPlaceholderStyle(methods.uplc.column)}>{renderFieldValue(methods.uplc.column)}</span>
                     </div>
@@ -454,7 +458,7 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3.5 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 text-xs">
                     <div>
                       <span className="block text-slate-500 font-mono">Stationary Phase:</span>
                       <span className={getPlaceholderStyle(methods.hptlc.stationaryPhase)}>{renderFieldValue(methods.hptlc.stationaryPhase)}</span>
@@ -583,7 +587,7 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-3 gap-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 text-xs">
                     <div>
                       <span className="block text-slate-500 font-mono">λmax:</span>
                       <span className={getPlaceholderStyle(methods.uv.lambdaMax)}>{renderFieldValue(methods.uv.lambdaMax)}</span>
@@ -799,7 +803,7 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-4 gap-3 text-xs">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div>
                       <span className="block text-slate-500 font-mono">Apparatus:</span>
                       <span className={getPlaceholderStyle(methods.dissolution.apparatus)}>{renderFieldValue(methods.dissolution.apparatus)}</span>

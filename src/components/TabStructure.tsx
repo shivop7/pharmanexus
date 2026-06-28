@@ -3,6 +3,7 @@ import { Copy, Check, FlaskConical, LayoutGrid, Award, ShieldAlert, Sliders, Sea
 import { motion, AnimatePresence } from "motion/react";
 import { DrugStructure, DrugProperties } from "../types";
 import DataSourceBadge from "./DataSourceBadge";
+import CollapsibleTextBox from "./CollapsibleTextBox";
 
 interface TabStructureProps {
   structure: DrugStructure;
@@ -468,9 +469,8 @@ export default function TabStructure({
                 ) : (
                   <div className="p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 bg-slate-950/10">
                     {similarCompounds?.map((comp) => (
-                      <button
+                      <div
                         key={comp.cid}
-                        type="button"
                         onClick={() => onSearch(comp.name)}
                         className="group flex flex-col bg-[#0b0e1b] hover:bg-[#12162b] border border-slate-800/80 hover:border-indigo-500/40 rounded-xl p-3 text-left transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_0_12px_rgba(99,102,241,0.15)] cursor-pointer"
                       >
@@ -487,18 +487,22 @@ export default function TabStructure({
                         {/* Compound Metadata */}
                         <div className="space-y-1.5 flex-1 flex flex-col justify-between">
                           <div>
-                            <h4 className="text-xs font-bold text-slate-200 line-clamp-1 leading-tight group-hover:text-indigo-300 transition-colors">
-                              {comp.name}
-                            </h4>
-                            <span className="block text-[10px] font-mono text-slate-500">
+                            <CollapsibleTextBox collapsedHeight={30} boxBg="slate-950">
+                              <h4 className="text-xs font-bold text-slate-200 leading-tight group-hover:text-indigo-300 transition-colors">
+                                {comp.name}
+                              </h4>
+                            </CollapsibleTextBox>
+                            <span className="block text-[10px] font-mono text-slate-500 mt-1">
                               CID: {comp.cid}
                             </span>
                           </div>
-                          <span className="block font-mono text-[10px] text-indigo-400 font-semibold truncate">
-                            {comp.formula}
-                          </span>
+                          <CollapsibleTextBox collapsedHeight={25} boxBg="slate-950">
+                            <span className="block font-mono text-[10px] text-indigo-400 font-semibold">
+                              {comp.formula}
+                            </span>
+                          </CollapsibleTextBox>
                         </div>
-                      </button>
+                      </div>
                     ))}
                   </div>
                 )}

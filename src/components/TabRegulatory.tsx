@@ -120,9 +120,11 @@ export default function TabRegulatory({ regulatory, genericName, onUpdate }: Tab
                     onChange={(e) => setFormData({ ...formData, monographUSP: e.target.value })}
                   />
                 ) : (
-                  <span className={`block font-mono text-xs truncate ${getPlaceholderStyle(formData.monographUSP)}`}>
-                    {renderFieldValue(formData.monographUSP, "USP reference not specified")}
-                  </span>
+                  <CollapsibleTextBox collapsedHeight={45} boxBg="slate-950">
+                    <span className={`block font-mono text-xs ${getPlaceholderStyle(formData.monographUSP)}`}>
+                      {renderFieldValue(formData.monographUSP, "USP reference not specified")}
+                    </span>
+                  </CollapsibleTextBox>
                 )}
               </div>
 
@@ -137,9 +139,11 @@ export default function TabRegulatory({ regulatory, genericName, onUpdate }: Tab
                     onChange={(e) => setFormData({ ...formData, monographBP: e.target.value })}
                   />
                 ) : (
-                  <span className={`block font-mono text-xs truncate ${getPlaceholderStyle(formData.monographBP)}`}>
-                    {renderFieldValue(formData.monographBP, "BP reference not specified")}
-                  </span>
+                  <CollapsibleTextBox collapsedHeight={45} boxBg="slate-950">
+                    <span className={`block font-mono text-xs ${getPlaceholderStyle(formData.monographBP)}`}>
+                      {renderFieldValue(formData.monographBP, "BP reference not specified")}
+                    </span>
+                  </CollapsibleTextBox>
                 )}
               </div>
 
@@ -154,9 +158,11 @@ export default function TabRegulatory({ regulatory, genericName, onUpdate }: Tab
                     onChange={(e) => setFormData({ ...formData, monographEP: e.target.value })}
                   />
                 ) : (
-                  <span className={`block font-mono text-xs truncate ${getPlaceholderStyle(formData.monographEP)}`}>
-                    {renderFieldValue(formData.monographEP, "EP reference not specified")}
-                  </span>
+                  <CollapsibleTextBox collapsedHeight={45} boxBg="slate-950">
+                    <span className={`block font-mono text-xs ${getPlaceholderStyle(formData.monographEP)}`}>
+                      {renderFieldValue(formData.monographEP, "EP reference not specified")}
+                    </span>
+                  </CollapsibleTextBox>
                 )}
               </div>
 
@@ -171,9 +177,11 @@ export default function TabRegulatory({ regulatory, genericName, onUpdate }: Tab
                     onChange={(e) => setFormData({ ...formData, monographIP: e.target.value })}
                   />
                 ) : (
-                  <span className={`block font-mono text-xs truncate ${getPlaceholderStyle(formData.monographIP)}`}>
-                    {renderFieldValue(formData.monographIP, "IP reference not specified")}
-                  </span>
+                  <CollapsibleTextBox collapsedHeight={45} boxBg="slate-950">
+                    <span className={`block font-mono text-xs ${getPlaceholderStyle(formData.monographIP)}`}>
+                      {renderFieldValue(formData.monographIP, "IP reference not specified")}
+                    </span>
+                  </CollapsibleTextBox>
                 )}
               </div>
             </div>
@@ -319,9 +327,11 @@ export default function TabRegulatory({ regulatory, genericName, onUpdate }: Tab
                     key={art.id}
                     className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-1.5 hover:border-slate-700 transition-colors"
                   >
-                    <h4 className="text-xs font-semibold text-slate-300 leading-relaxed font-sans line-clamp-2">
-                      {art.title}
-                    </h4>
+                    <CollapsibleTextBox collapsedHeight={50} boxBg="slate-950">
+                      <h4 className="text-xs font-semibold text-slate-300 leading-relaxed font-sans">
+                        {art.title}
+                      </h4>
+                    </CollapsibleTextBox>
                     <span className="block text-[10px] text-slate-500 font-sans">
                       {art.authors} ({art.year}) | <span className="italic">{art.journal}</span>
                     </span>

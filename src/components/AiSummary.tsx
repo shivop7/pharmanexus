@@ -42,6 +42,10 @@ export default function AiSummary({ drugData }: AiSummaryProps) {
   };
 
   useEffect(() => {
+    console.log("Checking Gemini API key configuration:", (import.meta as any).env?.VITE_GEMINI_API_KEY ? "Loaded successfully" : "Not found in environment");
+  }, []);
+
+  useEffect(() => {
     const fetchAiSummary = async () => {
       // 1. Check sessionStorage cache first
       const cacheKey = `phNexus_ai_summary_${drugName.toLowerCase()}`;
@@ -91,7 +95,7 @@ export default function AiSummary({ drugData }: AiSummaryProps) {
         setSummary(parsed);
       } catch (err: any) {
         console.error("AI summary error:", err);
-        setError("AI sync limit reached. Showing high-fidelity structural monograph.");
+        setError("AI features unavailable — check API key configuration");
         setSummary(getFallbackSummary(drugData));
       } finally {
         setLoading(false);

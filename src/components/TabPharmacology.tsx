@@ -50,7 +50,7 @@ export default function TabPharmacology({ pharmacology }: TabPharmacologyProps) 
     <div className="space-y-6">
       {/* Tab Header with Badge */}
       <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h2 className="text-xl font-bold text-white flex items-center gap-2">
+        <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
           <ShieldAlert className="w-5 h-5 text-indigo-400" />
           Pharmacology & Clinical Safety
         </h2>
@@ -66,9 +66,9 @@ export default function TabPharmacology({ pharmacology }: TabPharmacologyProps) 
             return (
               <div
                 key={section.title}
-                className="p-5 sm:p-6 rounded-2xl border border-slate-800/80 bg-slate-900/20 space-y-3"
+                className="p-3 sm:p-6 rounded-2xl border border-slate-800/80 bg-slate-900/20 space-y-3"
               >
-                <h3 className="text-sm sm:text-base font-semibold text-slate-200 flex items-center gap-2.5">
+                <h3 className="text-xs sm:text-base font-semibold text-slate-200 flex items-center gap-2.5">
                   <span className={`p-1.5 rounded-lg border ${section.badgeColor}`}>
                     {section.icon}
                   </span>
@@ -94,8 +94,8 @@ export default function TabPharmacology({ pharmacology }: TabPharmacologyProps) 
         {/* Right Sidebar: Toxicology, Pregnancy & Lactation */}
         <div className="space-y-6">
           {/* Pregnancy & Lactation Card */}
-          <div className="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-4">
-            <h3 className="text-sm sm:text-base font-semibold text-slate-200 flex items-center gap-2.5 border-b border-slate-800 pb-3">
+          <div className="p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-4">
+            <h3 className="text-xs sm:text-base font-semibold text-slate-200 flex items-center gap-2.5 border-b border-slate-800 pb-3">
               <span className="p-1.5 rounded-lg border border-rose-500/20 text-rose-400 bg-rose-500/5">
                 🍼
               </span>
@@ -104,28 +104,28 @@ export default function TabPharmacology({ pharmacology }: TabPharmacologyProps) 
 
             <div className="space-y-4">
               <div>
-                <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
+                <span className="block text-[9px] sm:text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
                   Pregnancy Category Notes
                 </span>
                 <CollapsibleTextBox>
-                  {pharmacology.pregnancyCategory !== "Data not available..." ? pharmacology.pregnancyCategory : "Class parameters vary based on FDA labeling. Verify against latest clinical monograph."}
+                  <span className="text-xs sm:text-sm">{pharmacology.pregnancyCategory !== "Data not available..." ? pharmacology.pregnancyCategory : "Class parameters vary based on FDA labeling. Verify against latest clinical monograph."}</span>
                 </CollapsibleTextBox>
               </div>
 
               <div>
-                <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
+                <span className="block text-[9px] sm:text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
                   Lactation & Breastmilk Safety
                 </span>
                 <CollapsibleTextBox>
-                  {pharmacology.lactationSafety}
+                  <span className="text-xs sm:text-sm">{pharmacology.lactationSafety}</span>
                 </CollapsibleTextBox>
               </div>
             </div>
           </div>
 
           {/* Toxicity & LD50 Card */}
-          <div className="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-4">
-            <h3 className="text-sm sm:text-base font-semibold text-slate-200 flex items-center gap-2.5 border-b border-slate-800 pb-3">
+          <div className="p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-4">
+            <h3 className="text-xs sm:text-base font-semibold text-slate-200 flex items-center gap-2.5 border-b border-slate-800 pb-3">
               <span className="p-1.5 rounded-lg border border-amber-500/20 text-amber-400 bg-amber-500/5">
                 ☠️
               </span>
@@ -134,20 +134,20 @@ export default function TabPharmacology({ pharmacology }: TabPharmacologyProps) 
 
             <div className="space-y-4">
               <div>
-                <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
+                <span className="block text-[9px] sm:text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
                   Acute Toxicity & LD50
                 </span>
                 <CollapsibleTextBox>
-                  {pharmacology.ld50 === "Data not available" ? "LD50 data not found in primary registries. Search PubMed monographs for chemical assays." : pharmacology.ld50}
+                  <span className="text-xs sm:text-sm">{pharmacology.ld50 === "Data not available" ? "LD50 data not found in primary registries. Search PubMed monographs for chemical assays." : pharmacology.ld50}</span>
                 </CollapsibleTextBox>
               </div>
 
               <div>
-                <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
+                <span className="block text-[9px] sm:text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
                   Overdosage Management
                 </span>
                 <CollapsibleTextBox>
-                  {pharmacology.toxicity !== "Data not available" ? pharmacology.toxicity.slice(0, 300) + "..." : "Monitor vitals, establish airway and administer gastric lavage if acute. Consult local poison control centers."}
+                  <span className="text-xs sm:text-sm">{pharmacology.toxicity !== "Data not available" ? pharmacology.toxicity : "Monitor vitals, establish airway and administer gastric lavage if acute. Consult local poison control centers."}</span>
                 </CollapsibleTextBox>
               </div>
             </div>

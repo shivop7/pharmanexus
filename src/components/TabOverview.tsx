@@ -31,15 +31,15 @@ export default function TabOverview({ overview }: TabOverviewProps) {
   return (
     <div className="space-y-6">
       {/* Title block */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl border border-slate-800 bg-slate-900/40">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/40">
         <div>
-          <span className="text-xs font-mono uppercase tracking-widest text-indigo-400 font-semibold">
+          <span className="text-[10px] sm:text-xs font-mono uppercase tracking-widest text-indigo-400 font-semibold">
             Active Pharmaceutical Ingredient
           </span>
-          <h2 className="text-3xl font-extrabold text-white mt-1">
+          <h2 className="text-3xl font-extrabold text-white mt-1" style={{ fontSize: "clamp(1.2rem, 4vw, 1.8rem)" }}>
             {overview.genericName}
           </h2>
-          <p className="text-sm text-slate-400 mt-2 font-mono leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-400 mt-2 font-mono leading-relaxed">
             <span className="text-slate-500">IUPAC Name:</span> {overview.iupacName}
           </p>
         </div>
@@ -50,8 +50,8 @@ export default function TabOverview({ overview }: TabOverviewProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Core Registry Identifiers */}
-        <div className="lg:col-span-2 p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-5">
-          <h3 className="text-base font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-3">
+        <div className="lg:col-span-2 p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-5">
+          <h3 className="text-sm sm:text-base font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-3">
             <Info className="w-4.5 h-4.5 text-indigo-400" />
             Core Registry Identifiers
           </h3>
@@ -62,19 +62,21 @@ export default function TabOverview({ overview }: TabOverviewProps) {
               return (
                 <div
                   key={item.label}
-                  className="p-3.5 rounded-xl bg-slate-900/50 border border-slate-800/80 flex items-center justify-between group hover:border-slate-800 transition-colors"
+                  className="p-2 sm:p-3.5 rounded-xl bg-slate-900/50 border border-slate-800/80 flex items-center justify-between group hover:border-slate-800 transition-colors"
                 >
                   <div className="space-y-1 min-w-0 pr-2">
-                    <span className="block text-[11px] font-mono text-slate-500 uppercase tracking-wider">
+                    <span className="block text-[10px] sm:text-[11px] font-mono text-slate-500 uppercase tracking-wider">
                       {item.label}
                     </span>
-                    <span
-                      className={`block font-mono text-sm truncate ${
-                        isAvailable ? "text-indigo-300 font-medium" : "text-slate-600 italic text-xs"
-                      }`}
-                    >
-                      {item.value}
-                    </span>
+                    <CollapsibleTextBox collapsedHeight={40} boxBg="slate-900">
+                      <span
+                        className={`block font-mono text-xs sm:text-sm break-all ${
+                          isAvailable ? "text-indigo-300 font-medium" : "text-slate-600 italic text-xs"
+                        }`}
+                      >
+                        {item.value}
+                      </span>
+                    </CollapsibleTextBox>
                   </div>
                   {isAvailable && (
                     <button
@@ -96,28 +98,28 @@ export default function TabOverview({ overview }: TabOverviewProps) {
         </div>
 
         {/* Brand Names & Classes */}
-        <div className="p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-5">
-          <h3 className="text-base font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-3">
+        <div className="p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-5">
+          <h3 className="text-sm sm:text-base font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-3">
             <Bookmark className="w-4.5 h-4.5 text-indigo-400" />
             Therapeutic Classes
           </h3>
 
           <div className="space-y-4">
             <div>
-              <span className="block text-xs font-mono text-slate-500 uppercase tracking-wider mb-1.5">
+              <span className="block text-[10px] sm:text-xs font-mono text-slate-500 uppercase tracking-wider mb-1.5">
                 Drug Class
               </span>
               <CollapsibleTextBox>
-                {overview.drugClass}
+                <span className="text-xs sm:text-sm">{overview.drugClass}</span>
               </CollapsibleTextBox>
             </div>
 
             <div>
-              <span className="block text-xs font-mono text-slate-500 uppercase tracking-wider mb-1.5">
+              <span className="block text-[10px] sm:text-xs font-mono text-slate-500 uppercase tracking-wider mb-1.5">
                 Clinical Pharmacology / Therapeutic Scope
               </span>
               <CollapsibleTextBox>
-                {overview.therapeuticClass}
+                <span className="text-xs sm:text-sm">{overview.therapeuticClass}</span>
               </CollapsibleTextBox>
             </div>
           </div>
@@ -127,8 +129,8 @@ export default function TabOverview({ overview }: TabOverviewProps) {
       {/* Brand Names & Synonyms */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Brand Names */}
-        <div className="p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-4">
-          <h3 className="text-base font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-3">
+        <div className="p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-4">
+          <h3 className="text-sm sm:text-base font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-3">
             <Tag className="w-4.5 h-4.5 text-indigo-400" />
             Common Commercial & Brand Names
           </h3>
@@ -137,7 +139,7 @@ export default function TabOverview({ overview }: TabOverviewProps) {
               overview.brandNames.map((brand) => (
                 <span
                   key={brand}
-                  className="px-3 py-1.5 rounded-xl bg-indigo-500/5 hover:bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-medium font-sans hover:border-indigo-500/40 transition-colors"
+                  className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-indigo-500/5 hover:bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-[11px] sm:text-xs font-medium font-sans hover:border-indigo-500/40 transition-colors"
                 >
                   {brand}
                 </span>
@@ -149,26 +151,28 @@ export default function TabOverview({ overview }: TabOverviewProps) {
         </div>
 
         {/* Synonyms */}
-        <div className="p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-4">
-          <h3 className="text-base font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-3">
+        <div className="p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-4">
+          <h3 className="text-sm sm:text-base font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-3">
             <Layers className="w-4.5 h-4.5 text-indigo-400" />
             Chemical & Alternate Synonyms
           </h3>
-          <div className="max-h-48 overflow-y-auto pr-1 space-y-1.5 custom-scrollbar">
-            {overview.synonyms.length > 0 ? (
-              overview.synonyms.map((syn, idx) => (
-                <div
-                  key={`${syn}-${idx}`}
-                  className="text-xs font-mono text-slate-400 hover:text-slate-200 py-1 border-b border-slate-800/40 last:border-none truncate"
-                  title={syn}
-                >
-                  • {syn}
-                </div>
-              ))
-            ) : (
-              <span className="text-xs text-slate-500 italic">No alternative synonyms listed.</span>
-            )}
-          </div>
+          {overview.synonyms.length > 0 ? (
+            <CollapsibleTextBox collapsedHeight={180} boxBg="slate-900">
+              <div className="space-y-1.5 pr-1 font-mono text-[11px] sm:text-xs text-slate-400">
+                {overview.synonyms.map((syn, idx) => (
+                  <div
+                    key={`${syn}-${idx}`}
+                    className="py-1 border-b border-slate-800/40 last:border-none hover:text-slate-200 break-words"
+                    title={syn}
+                  >
+                    • {syn}
+                  </div>
+                ))}
+              </div>
+            </CollapsibleTextBox>
+          ) : (
+            <span className="text-xs text-slate-500 italic">No alternative synonyms listed.</span>
+          )}
         </div>
       </div>
     </div>

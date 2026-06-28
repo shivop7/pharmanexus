@@ -31,11 +31,12 @@ import InteractionChecker from "./components/InteractionChecker";
 import ExportButton from "./components/ExportButton";
 import BookmarkList from "./components/BookmarkList";
 import DrugNotes from "./components/DrugNotes";
+import AboutPage from "./components/AboutPage";
 import { fetchDrugData } from "./services/api";
 import { FullDrugData } from "./types";
 
 export default function App() {
-  const [activeView, setActiveView] = useState<"search" | "compare" | "interactions" | "bookmarks">("search");
+  const [activeView, setActiveView] = useState<"search" | "compare" | "interactions" | "bookmarks" | "about">("search");
   const [activeDrug, setActiveDrug] = useState<string | null>(null);
   const [drugData, setDrugData] = useState<FullDrugData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -184,6 +185,8 @@ export default function App() {
             }}
             onRemoveBookmark={handleRemoveBookmark}
           />
+        ) : activeView === "about" ? (
+          <AboutPage onStartSearch={() => setActiveView("search")} />
         ) : !activeDrug ? (
           /* HOMEPAGE VIEW */
           <div className="py-2 sm:py-4 md:py-6 w-full">
@@ -388,6 +391,8 @@ export default function App() {
                     setActiveView("interactions");
                   } else if (link.startsWith("Bookmarks")) {
                     setActiveView("bookmarks");
+                  } else if (link === "About") {
+                    setActiveView("about");
                   } else {
                     console.log(`${link} footer navigation clicked`);
                   }
