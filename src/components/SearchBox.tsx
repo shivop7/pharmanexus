@@ -523,10 +523,7 @@ export default function SearchBox({ onSearch, isLoading, searchError, onOpenDraw
           </div>
         </div>
 
-        {/* Subtle bouncing scroll indicator */}
-        <div className="flex flex-col items-center justify-center mt-5 mb-3">
-          <ChevronDown className="w-4 h-4 text-[#64FFDA]/60 animate-bounce" />
-        </div>
+
 
       </div>
 

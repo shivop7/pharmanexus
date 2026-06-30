@@ -195,7 +195,10 @@ export default function AiSummary({ drugData }: AiSummaryProps) {
           </div>
         ) : (
           <div className="flex items-center gap-1.5 bg-gradient-to-r from-indigo-500/15 to-purple-500/15 text-indigo-300 text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border border-indigo-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-400"></span>
+            </span>
             Gemini AI
           </div>
         )}

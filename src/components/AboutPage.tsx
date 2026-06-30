@@ -1,4 +1,6 @@
+import React, { useState, useEffect } from "react";
 import { motion } from "motion/react";
+import MoleculeBackground from "./MoleculeBackground";
 import {
   Pill,
   Database,
@@ -24,14 +26,69 @@ import {
   BookOpen,
   ClipboardList,
   Waves,
-  Scale
+  Scale,
+  ChevronDown
 } from "lucide-react";
 
 interface AboutPageProps {
   onStartSearch: () => void;
+  onViewChange: (view: "search" | "compare" | "interactions" | "bookmarks" | "about") => void;
 }
 
-export default function AboutPage({ onStartSearch }: AboutPageProps) {
+export default function AboutPage({ onStartSearch, onViewChange }: AboutPageProps) {
+  const [isFirstVisit, setIsFirstVisit] = useState(() => {
+    try {
+      return localStorage.getItem("phNexus_hasVisited") !== "true";
+    } catch {
+      return true;
+    }
+  });
+  const [showScrollIndicator, setShowScrollIndicator] = useState(true);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.scrollY > 100) {
+        setShowScrollIndicator(false);
+      } else {
+        setShowScrollIndicator(true);
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // 4 Top/Bottom CTA Cards config
+  const landingCtaCards = [
+    {
+      id: "search" as const,
+      label: "Search",
+      desc: "Search drug name, CAS, SMILES",
+      icon: "🔍",
+      btnText: "🔍 Start Searching",
+    },
+    {
+      id: "compare" as const,
+      label: "Compare",
+      desc: "Side-by-side drug analysis",
+      icon: "⚖️",
+      btnText: "⚖️ Compare Drugs",
+    },
+    {
+      id: "interactions" as const,
+      label: "Interactions",
+      desc: "Check drug-drug safety",
+      icon: "⚠️",
+      btnText: "⚠️ Check Interactions",
+    },
+    {
+      id: "bookmarks" as const,
+      label: "Bookmarks",
+      desc: "Your saved compounds",
+      icon: "🔖",
+      btnText: "🔖 My Bookmarks",
+    },
+  ];
   // 4 Cover Metrics
   const coverMetrics = [
     {
@@ -177,9 +234,37 @@ export default function AboutPage({ onStartSearch }: AboutPageProps) {
   ];
 
   return (
-    <div className="space-y-16 py-4 animate-fadeIn">
+    <div className="space-y-16 py-4 animate-fadeIn relative">
+      <MoleculeBackground />
+      {/* 0) Top CTA Row */}
+      <section className="max-w-4xl mx-auto px-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {landingCtaCards.map((card) => (
+            <button
+              key={`top-${card.id}`}
+              onClick={() => onViewChange(card.id)}
+              className="pharma-card bg-slate-900/40 border border-slate-800/80 p-5 rounded-2xl flex flex-col items-center justify-between text-center transition-all duration-300 shadow-md hover:scale-[1.02] cursor-pointer group h-full w-full"
+            >
+              <div className="flex flex-col items-center gap-2">
+                <span className="text-3xl">{card.icon}</span>
+                <h3 className="text-sm font-bold text-slate-100 group-hover:text-[#64FFDA] transition-colors">
+                  {card.label}
+                </h3>
+                <p className="text-xs text-slate-400 leading-relaxed max-w-[160px] mx-auto">
+                  {card.desc}
+                </p>
+              </div>
+              <div className="mt-4 w-full py-2 bg-[#64FFDA]/10 group-hover:bg-[#64FFDA]/25 border border-[#64FFDA]/20 group-hover:border-[#64FFDA]/60 text-[#64FFDA] text-[10px] font-bold uppercase tracking-wider rounded-xl transition-all">
+                {card.btnText}
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
       {/* 1) Hero Section */}
       <section className="text-center max-w-4xl mx-auto space-y-6 relative py-10">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] bg-gradient-to-tr from-[#64FFDA]/5 to-indigo-500/5 blur-[120px] rounded-full pointer-events-none -z-10" />
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-72 h-72 bg-indigo-500/10 rounded-full blur-[100px] pointer-events-none -z-10" />
         <div className="absolute top-20 left-1/2 -translate-x-1/2 w-48 h-48 bg-[#64FFDA]/5 rounded-full blur-[80px] pointer-events-none -z-10" />
 
@@ -229,7 +314,7 @@ export default function AboutPage({ onStartSearch }: AboutPageProps) {
           {coverMetrics.map((item, index) => (
             <div
               key={index}
-              className="bg-slate-900/30 border border-slate-800/80 hover:border-indigo-500/30 hover:bg-slate-900/50 p-5 rounded-2xl space-y-4 transition-all duration-300 shadow-md group hover:scale-[1.02]"
+              className="pharma-card bg-slate-900/30 border border-slate-800/80 hover:border-indigo-500/30 hover:bg-slate-900/50 p-5 rounded-2xl space-y-4 transition-all duration-300 shadow-md group hover:scale-[1.02]"
             >
               <div className="w-10 h-10 rounded-xl bg-slate-950 flex items-center justify-center border border-slate-800/60 group-hover:border-indigo-500/20">
                 {item.icon}
@@ -263,7 +348,7 @@ export default function AboutPage({ onStartSearch }: AboutPageProps) {
           {dataSources.map((src, index) => (
             <div
               key={index}
-              className="p-4 bg-slate-950 rounded-xl border border-slate-900 hover:border-slate-800 flex flex-col justify-between space-y-3 transition-colors"
+              className="pharma-card p-4 bg-slate-950 rounded-xl border border-slate-900 hover:border-slate-800 flex flex-col justify-between space-y-3 transition-colors"
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-slate-200">{src.name}</span>
@@ -296,7 +381,7 @@ export default function AboutPage({ onStartSearch }: AboutPageProps) {
           {features.map((feat, index) => (
             <div
               key={index}
-              className="p-5 bg-gradient-to-b from-[#090d16] to-[#050811] border border-slate-900 hover:border-slate-800 rounded-2xl flex gap-4 transition-all duration-300 hover:scale-[1.01]"
+              className="pharma-card p-5 bg-gradient-to-b from-[#090d16] to-[#050811] border border-slate-900 hover:border-slate-800 rounded-2xl flex gap-4 transition-all duration-300 hover:scale-[1.01]"
             >
               <div className="w-10 h-10 rounded-xl bg-slate-900/60 flex items-center justify-center shrink-0 border border-slate-800/40">
                 {feat.icon}
@@ -328,6 +413,69 @@ export default function AboutPage({ onStartSearch }: AboutPageProps) {
           </div>
         </div>
       </section>
+
+      {/* 6) Closing CTA Section */}
+      <section className="text-center max-w-4xl mx-auto space-y-8 pt-6">
+        <h2 className="text-3xl font-extrabold tracking-tight text-white font-sans">
+          Ready to explore?
+        </h2>
+        
+        {/* Same 4 navigation buttons/cards repeated */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-3xl mx-auto">
+          {landingCtaCards.map((card) => (
+            <button
+              key={`bottom-${card.id}`}
+              onClick={() => onViewChange(card.id)}
+              className="pharma-card bg-slate-900/40 border border-slate-800/80 hover:border-indigo-500/30 hover:bg-slate-900/50 p-4 rounded-xl flex flex-col items-center justify-center transition-all duration-300 shadow-md hover:scale-[1.02] text-center cursor-pointer group"
+            >
+              <span className="text-2xl mb-1.5">{card.icon}</span>
+              <span className="text-xs font-bold text-slate-200 group-hover:text-[#64FFDA] transition-colors">
+                {card.btnText}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {/* Larger primary button */}
+        <div className="pt-4">
+          <button
+            onClick={() => onViewChange("search")}
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[#64FFDA] text-[#0A192F] font-bold text-sm uppercase tracking-wider rounded-xl hover:bg-[#52e0be] shadow-[0_0_20px_rgba(100,255,218,0.2)] active:scale-95 transition-all cursor-pointer"
+          >
+            <Search className="w-4 h-4" stroke="#0A192F" /> Start Exploring Compounds →
+          </button>
+        </div>
+      </section>
+
+      {/* 7) Developer / Reset Experience Footer Link */}
+      <div className="text-center pt-4 pb-8">
+        <button
+          onClick={() => {
+            localStorage.removeItem("phNexus_hasVisited");
+            alert("First-visit experience reset successfully! Reload the page to test.");
+          }}
+          className="text-[11px] font-mono text-slate-600 hover:text-indigo-400 transition-colors cursor-pointer"
+        >
+          Reset first-visit experience
+        </button>
+      </div>
+
+      {/* Scroll indicator - fixed at the bottom center of the viewport */}
+      <div
+        className={`fixed bottom-8 left-1/2 z-40 flex flex-col items-center gap-1.5 pointer-events-none transition-opacity duration-300 ${
+          showScrollIndicator ? "opacity-100 animate-gentle-bounce" : "opacity-0"
+        }`}
+      >
+        <div 
+          className="flex items-center justify-center bg-[rgba(17,34,64,0.6)] backdrop-blur border border-[rgba(100,255,218,0.25)] rounded-[24px]"
+          style={{ padding: "8px 12px" }}
+        >
+          <ChevronDown className="w-4 h-4 text-[#64FFDA]" />
+        </div>
+        <span className="text-[0.65rem] uppercase tracking-[0.05em] text-slate-400 font-bold text-center font-sans">
+          Scroll to explore
+        </span>
+      </div>
     </div>
   );
 }

@@ -289,6 +289,19 @@ a.bg-indigo-500 svg,
   background: rgba(17, 34, 64, 0.1) !important;
 }
 
+@keyframes gentle-bounce {
+  0%, 100% {
+    transform: translateX(-50%) translateY(0);
+  }
+  50% {
+    transform: translateX(-50%) translateY(6px);
+  }
+}
+
+.animate-gentle-bounce {
+  animation: gentle-bounce 1.8s ease-in-out infinite;
+}
+
 .structure-img-wrapper {
   background: white;
   border-radius: 8px;

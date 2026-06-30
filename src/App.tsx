@@ -36,7 +36,26 @@ import { fetchDrugData } from "./services/api";
 import { FullDrugData } from "./types";
 
 export default function App() {
-  const [activeView, setActiveView] = useState<"search" | "compare" | "interactions" | "bookmarks" | "about">("search");
+  const [activeView, setActiveView] = useState<"search" | "compare" | "interactions" | "bookmarks" | "about">(() => {
+    try {
+      const hasVisited = localStorage.getItem("phNexus_hasVisited");
+      return hasVisited === "true" ? "search" : "about";
+    } catch {
+      return "about";
+    }
+  });
+
+  // Track navigation away from About page to set first-visit persistence
+  useEffect(() => {
+    if (activeView !== "about") {
+      try {
+        localStorage.setItem("phNexus_hasVisited", "true");
+      } catch (e) {
+        console.error("Error setting hasVisited in localStorage:", e);
+      }
+    }
+  }, [activeView]);
+
   const [activeDrug, setActiveDrug] = useState<string | null>(null);
   const [drugData, setDrugData] = useState<FullDrugData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -238,7 +257,10 @@ export default function App() {
             onRemoveBookmark={handleRemoveBookmark}
           />
         ) : activeView === "about" ? (
-          <AboutPage onStartSearch={() => setActiveView("search")} />
+          <AboutPage 
+            onStartSearch={() => setActiveView("search")} 
+            onViewChange={setActiveView}
+          />
         ) : !activeDrug ? (
           /* HOMEPAGE VIEW */
           <div className="py-2 sm:py-4 md:py-6 w-full">

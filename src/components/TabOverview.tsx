@@ -251,8 +251,10 @@ export default function TabOverview({ overview, fullData, setActiveTab }: TabOve
         </div>
       </div>
       {/* Title block */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/40">
-        <div>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-3 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/40 relative overflow-hidden">
+        {/* Subtle radial gradient glow halo */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] bg-gradient-to-tr from-[#64FFDA]/5 to-indigo-500/5 blur-[120px] rounded-full pointer-events-none z-0" />
+        <div className="relative z-10 flex-1">
           <span className="text-[10px] sm:text-xs font-mono uppercase tracking-widest text-indigo-400 font-semibold">
             Active Pharmaceutical Ingredient
           </span>

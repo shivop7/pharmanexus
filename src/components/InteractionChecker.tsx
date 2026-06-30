@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import MoleculeBackground from "./MoleculeBackground";
 import {
   Search,
   X,
@@ -249,10 +250,12 @@ export default function InteractionChecker() {
   );
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4">
+    <div className="space-y-8 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 relative">
+      <MoleculeBackground />
       {/* HEADER SECTION */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-        <div>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5 relative overflow-hidden">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] bg-gradient-to-tr from-[#64FFDA]/5 to-indigo-500/5 blur-[120px] rounded-full pointer-events-none z-0" />
+        <div className="relative z-10 flex-1">
           <h1 className="text-3xl font-extrabold text-white flex items-center gap-2.5">
             <Activity className="w-8 h-8 text-[#64FFDA] drop-shadow-[0_0_8px_rgba(100,255,218,0.3)]" />
             Active Drug-Drug Interaction Checker
@@ -283,7 +286,7 @@ export default function InteractionChecker() {
       </div>
 
       {/* SEARCH AND DRUG LIST CHIPS */}
-      <div className="bg-[#050811] border border-slate-800/80 p-6 rounded-2xl space-y-5" ref={containerRef}>
+      <div className="pharma-card bg-[#050811] border border-slate-800/80 p-6 rounded-2xl space-y-5" ref={containerRef}>
         <div className="max-w-xl">
           <label className="block text-xs font-mono font-bold text-slate-400 uppercase tracking-wider mb-2">
             Add Active Drugs / Compounds

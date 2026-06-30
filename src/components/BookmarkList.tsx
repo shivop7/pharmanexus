@@ -1,4 +1,5 @@
 import React from "react";
+import MoleculeBackground from "./MoleculeBackground";
 import { Trash2, ExternalLink, Bookmark, HelpCircle } from "lucide-react";
 import { FullDrugData } from "../types";
 
@@ -14,7 +15,8 @@ export default function BookmarkList({
   onRemoveBookmark
 }: BookmarkListProps) {
   return (
-    <div className="w-full max-w-7xl mx-auto py-6 font-sans">
+    <div className="w-full max-w-7xl mx-auto py-6 font-sans relative">
+      <MoleculeBackground />
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-slate-900 pb-5 mb-8 gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
@@ -53,7 +55,7 @@ export default function BookmarkList({
             return (
               <div
                 key={genericName}
-                className="group relative flex flex-col justify-between bg-slate-900/60 hover:bg-slate-900 border border-slate-800 hover:border-[#64FFDA]/30 rounded-2xl p-5 shadow-lg transition-all duration-300 hover:shadow-[0_4px_20px_-4px_rgba(100,255,218,0.1)] hover:-translate-y-0.5"
+                className="pharma-card group relative flex flex-col justify-between bg-slate-900/60 hover:bg-slate-900 border border-slate-800 hover:border-[#64FFDA]/30 rounded-2xl p-5 shadow-lg transition-all duration-300 hover:shadow-[0_4px_20px_-4px_rgba(100,255,218,0.1)] hover:-translate-y-0.5"
               >
                 <div>
                   {/* Top line */}

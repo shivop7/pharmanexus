@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import MoleculeBackground from "./MoleculeBackground";
 import {
   Search,
   X,
@@ -331,11 +332,13 @@ export default function CompareDrugs() {
   const bothLoaded = drugA && drugB;
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4">
+    <div className="space-y-8 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 relative">
+      <MoleculeBackground />
       
       {/* HEADER ROW */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-        <div>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5 relative overflow-hidden">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] bg-gradient-to-tr from-[#64FFDA]/5 to-indigo-500/5 blur-[120px] rounded-full pointer-events-none z-0" />
+        <div className="relative z-10 flex-1">
           <h1 className="text-3xl font-extrabold text-white flex items-center gap-2.5">
             <Scale className="w-8 h-8 text-[#64FFDA] drop-shadow-[0_0_8px_rgba(100,255,218,0.3)]" />
             Active Pharmaceutical Comparison Tool
@@ -366,7 +369,7 @@ export default function CompareDrugs() {
       </div>
 
       {/* SEARCH CONSOLE GRID */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#050811] border border-slate-800/80 p-6 rounded-2xl relative">
+      <div className="pharma-card grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#050811] border border-slate-800/80 p-6 rounded-2xl relative">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex items-center justify-center w-8 h-8 rounded-full bg-slate-900 border border-slate-800 text-indigo-400 font-mono text-xs font-bold shadow-lg z-10 pointer-events-none">
           VS
         </div>
@@ -393,7 +396,7 @@ export default function CompareDrugs() {
         <div className="space-y-8 animate-fadeIn">
           
           {/* AI COMPARE BUTTON & SECTION */}
-          <div className="bg-gradient-to-r from-[#112240]/60 to-[#070913]/90 border border-[#64FFDA]/20 p-6 rounded-2xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden">
+          <div className="pharma-card bg-gradient-to-r from-[#112240]/60 to-[#070913]/90 border border-[#64FFDA]/20 p-6 rounded-2xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden">
             <div className="absolute top-0 right-0 w-64 h-64 bg-[#64FFDA]/5 rounded-full blur-[80px] pointer-events-none" />
             
             <div className="space-y-1.5 flex-1 relative z-10">
