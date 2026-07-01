@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Search, X, Pill, AlertTriangle, Hexagon, Loader2, ChevronDown, Award, Activity, Sparkles, Shield, Calendar, Building, Tag } from "lucide-react";
+import { Search, X, Pill, AlertTriangle, Hexagon, Loader2, Award, Activity, Sparkles, Shield, Calendar, Building, Tag } from "lucide-react";
 import { fetchAutocompleteSuggestions } from "../services/api";
 
 interface SearchBoxProps {

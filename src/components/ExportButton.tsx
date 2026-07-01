@@ -53,9 +53,93 @@ export default function ExportButton({ drugData }: ExportButtonProps) {
   // PDF Export
   const handlePdfExport = () => {
     setIsOpen(false);
-    showToast("PDF Export initiated ✓");
-    // Directly trigger window.print
-    window.print();
+    const drugName = drugData.overview.genericName || "Drug";
+    const exportDateStr = new Date().toLocaleDateString();
+    const printWindow = window.open('', '_blank', 'width=900,height=700');
+    if (!printWindow) {
+      alert('Please allow popups for PDF export to work.');
+      return;
+    }
+    printWindow.document.write(`<!DOCTYPE html>
+    <html><head><meta charset="utf-8">
+    <title>PharmaNexus - ${drugName}</title>
+    <style>
+      body{font-family:Arial,sans-serif;color:#000;background:#fff;padding:40px;max-width:800px;margin:0 auto;font-size:12px;}
+      h1{font-size:20px;border-bottom:3px solid #000;padding-bottom:8px;}
+      h2{font-size:14px;margin-top:20px;border-bottom:1px solid #ccc;padding-bottom:4px;text-transform:uppercase;}
+      table{width:100%;border-collapse:collapse;margin-bottom:14px;}
+      td{padding:5px 8px;border:1px solid #ccc;vertical-align:top;}
+      td:first-child{font-weight:bold;background:#f5f5f5;width:35%;}
+      .footer{font-size:10px;color:#666;border-top:1px solid #000;margin-top:24px;padding-top:8px;}
+    </style></head><body>
+    <h1>PharmaNexus Monograph: ${drugName}</h1>
+    <p style="font-size:10px;color:#555;">Generated: ${exportDateStr} | Data: PubChem, ChEMBL, OpenFDA</p>
+    <h2>1. Overview</h2><table>
+    <tr><td>Generic Name</td><td>${drugData.overview.genericName || "N/A"}</td></tr>
+    <tr><td>Brand Names</td><td>${(drugData.overview.brandNames || []).join(", ") || "N/A"}</td></tr>
+    <tr><td>Therapeutic Class</td><td>${drugData.overview.therapeuticClass || "N/A"}</td></tr>
+    <tr><td>Drug Class</td><td>${drugData.overview.drugClass || "N/A"}</td></tr>
+    <tr><td>ATC Code</td><td>${drugData.overview.atcCode || "N/A"}</td></tr>
+    <tr><td>CAS Number</td><td>${drugData.overview.casNumber || "N/A"}</td></tr>
+    <tr><td>PubChem CID</td><td>${drugData.overview.cid || "N/A"}</td></tr>
+    <tr><td>ChEMBL ID</td><td>${drugData.overview.chemblId || "N/A"}</td></tr>
+    </table>
+    <h2>2. Properties</h2><table>
+    <tr><td>Molecular Formula</td><td>${drugData.structure.molecularFormula || "N/A"}</td></tr>
+    <tr><td>Molecular Weight</td><td>${drugData.structure.molecularWeight || "N/A"}</td></tr>
+    <tr><td>SMILES</td><td style="font-size:9px;word-break:break-all;">${drugData.structure.smiles || "N/A"}</td></tr>
+    <tr><td>LogP</td><td>${drugData.properties.logP || "N/A"}</td></tr>
+    <tr><td>pKa</td><td>${drugData.properties.pKa || "N/A"}</td></tr>
+    <tr><td>Solubility</td><td>${drugData.properties.solubility || "N/A"}</td></tr>
+    <tr><td>Melting Point</td><td>${drugData.properties.meltingPoint || "N/A"}</td></tr>
+    </table>
+    <h2>3. Pharmacology</h2><table>
+    <tr><td>Mechanism of Action</td><td>${drugData.pharmacology.mechanismOfAction || "N/A"}</td></tr>
+    <tr><td>Indications</td><td>${drugData.pharmacology.indications || "N/A"}</td></tr>
+    <tr><td>Adverse Effects</td><td>${drugData.pharmacology.adverseEffects || "N/A"}</td></tr>
+    <tr><td>Contraindications</td><td>${drugData.pharmacology.contraindications || "N/A"}</td></tr>
+    <tr><td>Pregnancy Category</td><td>${drugData.pharmacology.pregnancyCategory || "N/A"}</td></tr>
+    <tr><td>Toxicity / LD50</td><td>${drugData.pharmacology.toxicity || "N/A"}</td></tr>
+    </table>
+    <h2>4. PK / ADME</h2><table>
+    <tr><td>Absorption</td><td>${drugData.pk.absorption || "N/A"}</td></tr>
+    <tr><td>Distribution</td><td>${drugData.pk.distribution || "N/A"}</td></tr>
+    <tr><td>Metabolism</td><td>${drugData.pk.metabolism || "N/A"}</td></tr>
+    <tr><td>Excretion</td><td>${drugData.pk.excretion || "N/A"}</td></tr>
+    <tr><td>Half-life</td><td>${drugData.pk.halfLife || "N/A"}</td></tr>
+    <tr><td>Protein Binding</td><td>${drugData.pk.proteinBinding || "N/A"}</td></tr>
+    <tr><td>Bioavailability</td><td>${drugData.pk.bioavailability || "N/A"}</td></tr>
+    </table>
+    <h2>5. Formulation</h2><table>
+    <tr><td>Dosage Forms</td><td>${drugData.formulation.dosageForms || "N/A"}</td></tr>
+    <tr><td>Strengths</td><td>${drugData.formulation.strengths || "N/A"}</td></tr>
+    <tr><td>Route</td><td>${drugData.formulation.routeOfAdministration || "N/A"}</td></tr>
+    <tr><td>Excipients</td><td>${drugData.formulation.excipients || "N/A"}</td></tr>
+    <tr><td>Storage</td><td>${drugData.formulation.storageConditions || "N/A"}</td></tr>
+    </table>
+    <h2>6. Analytical Methods</h2><table>
+    <tr><td>UV Lambda Max</td><td>${drugData.analytical.uv?.lambdaMax || "N/A"}</td></tr>
+    <tr><td>UV Solvent</td><td>${drugData.analytical.uv?.solvent || "N/A"}</td></tr>
+    <tr><td>HPLC Column</td><td>${drugData.analytical.hplc?.column || "N/A"}</td></tr>
+    <tr><td>HPLC Mobile Phase</td><td>${drugData.analytical.hplc?.mobilePhase || "N/A"}</td></tr>
+    <tr><td>HPLC Flow Rate</td><td>${drugData.analytical.hplc?.flowRate || "N/A"}</td></tr>
+    <tr><td>HPLC Detection</td><td>${drugData.analytical.hplc?.detection || "N/A"}</td></tr>
+    <tr><td>HPLC Retention Time</td><td>${drugData.analytical.hplc?.retentionTime || "N/A"}</td></tr>
+    <tr><td>FTIR Peaks</td><td>${drugData.analytical.ftir?.peaks || "N/A"}</td></tr>
+    <tr><td>Mass Spectrum</td><td>${drugData.analytical.massSpec?.peaks || "N/A"}</td></tr>
+    </table>
+    <h2>7. Regulatory</h2><table>
+    <tr><td>FDA Approval</td><td>${drugData.regulatory.approvalStatus || "N/A"}</td></tr>
+    <tr><td>USP Monograph</td><td>${drugData.regulatory.monographUSP || "N/A"}</td></tr>
+    <tr><td>BP Monograph</td><td>${drugData.regulatory.monographBP || "N/A"}</td></tr>
+    <tr><td>Patent Info</td><td>${drugData.regulatory.patentInfo || "N/A"}</td></tr>
+    </table>
+    <div class="footer">PharmaNexus | For research and educational use only | Not for clinical use</div>
+    </body></html>`);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => { printWindow.print(); }, 600);
+    showToast('PDF Export initiated ✓');
   };
 
   // Excel Export
