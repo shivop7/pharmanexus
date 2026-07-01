@@ -36,6 +36,32 @@ export default function InteractionChecker() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   
+  // Pool of 15 drug combinations to select 3 randomly on mount
+  const [randomPresets] = useState(() => {
+    const pool = [
+      'Sildenafil + Nitroglycerin',
+      'Aspirin + Warfarin + Ibuprofen',
+      'Metformin + Contrast Dye',
+      'Warfarin + Aspirin',
+      'SSRIs + MAOIs',
+      'Methotrexate + NSAIDs',
+      'Digoxin + Amiodarone',
+      'Clopidogrel + Omeprazole',
+      'Lithium + NSAIDs',
+      'Theophylline + Ciprofloxacin',
+      'Warfarin + Fluconazole',
+      'ACE Inhibitors + Potassium',
+      'Alcohol + Metronidazole',
+      'Tramadol + SSRIs',
+      'Gentamicin + Furosemide'
+    ];
+    const shuffled = [...pool].sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, 3).map(comboStr => ({
+      label: comboStr,
+      list: comboStr.split('+').map(s => s.trim())
+    }));
+  });
+  
   // Checking states
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState("");
@@ -268,11 +294,7 @@ export default function InteractionChecker() {
         {/* Quick presets */}
         <div className="flex items-center gap-2 flex-wrap text-xs">
           <span className="text-slate-500 font-mono text-[11px] font-bold uppercase">Clinical Presets:</span>
-          {[
-            { label: "Sildenafil + Nitroglycerin", list: ["Sildenafil", "Nitroglycerin"] },
-            { label: "Aspirin + Warfarin + Ibuprofen", list: ["Aspirin", "Warfarin", "Ibuprofen"] },
-            { label: "Metformin + Contrast Dye", list: ["Metformin", "Iodinated Contrast"] }
-          ].map((preset) => (
+          {randomPresets.map((preset) => (
             <button
               key={preset.label}
               onClick={() => loadPreset(preset.list)}

@@ -63,34 +63,25 @@ function getBioavailabilityNum(bioavailStr: string): number {
 interface DrugSearchInputProps {
   label: string;
   placeholder: string;
-  onDrugSelected: (data: FullDrugData | null) => void;
-  onLoadingState: (loading: boolean) => void;
-  initialValue?: string;
+  query: string;
+  setQuery: (val: string) => void;
+  error: string | null;
+  loading?: boolean;
 }
 
 function DrugSearchInput({
   label,
   placeholder,
-  onDrugSelected,
-  onLoadingState,
-  initialValue = ""
+  query,
+  setQuery,
+  error,
+  loading = false
 }: DrugSearchInputProps) {
-  const [query, setQuery] = useState(initialValue);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [selectedName, setSelectedName] = useState<string | null>(null);
   
   const containerRef = useRef<HTMLDivElement>(null);
-
-  // Sync initialValue change
-  useEffect(() => {
-    if (initialValue) {
-      setQuery(initialValue);
-      handleSearch(initialValue);
-    }
-  }, [initialValue]);
 
   // Autocomplete Suggestions
   useEffect(() => {
@@ -118,35 +109,9 @@ function DrugSearchInput({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleSearch = async (searchTerm: string) => {
-    const trimmed = searchTerm.trim();
-    if (!trimmed) return;
-
-    setLoading(true);
-    onLoadingState(true);
-    setError(null);
-    setShowSuggestions(false);
-
-    try {
-      const data = await fetchDrugData(trimmed);
-      setSelectedName(data.overview.genericName);
-      setQuery(data.overview.genericName);
-      onDrugSelected(data);
-    } catch (err: any) {
-      console.error(`Error loading ${label}:`, err);
-      setError(err.message || "Drug not found in registries.");
-      onDrugSelected(null);
-    } finally {
-      setLoading(false);
-      onLoadingState(false);
-    }
-  };
-
   const handleClear = () => {
     setQuery("");
     setSelectedName(null);
-    setError(null);
-    onDrugSelected(null);
     setSuggestions([]);
   };
 
@@ -161,11 +126,12 @@ function DrugSearchInput({
         </div>
         <input
           type="text"
-          className="w-full h-full bg-transparent pl-2.5 pr-20 text-white placeholder-slate-500 text-xs sm:text-sm outline-none font-sans font-medium"
+          className="w-full h-full bg-transparent pl-2.5 pr-10 text-white placeholder-slate-500 text-xs sm:text-sm outline-none font-sans font-medium"
           placeholder={placeholder}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
+            setSelectedName(null);
             setShowSuggestions(true);
           }}
           onFocus={() => setShowSuggestions(true)}
@@ -183,18 +149,9 @@ function DrugSearchInput({
             onClick={handleClear}
             className="absolute right-2 text-slate-500 hover:text-slate-300 p-1 cursor-pointer"
             type="button"
+            disabled={loading}
           >
             <X className="w-4 h-4" />
-          </button>
-        )}
-
-        {!selectedName && query.trim() && !loading && (
-          <button
-            onClick={() => handleSearch(query)}
-            className="absolute right-2 px-3 py-1 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 hover:text-indigo-300 text-[10px] font-bold uppercase tracking-wider rounded border border-indigo-500/30 transition-all cursor-pointer"
-            type="button"
-          >
-            Load
           </button>
         )}
       </div>
@@ -208,7 +165,7 @@ function DrugSearchInput({
               onClick={() => {
                 setQuery(s);
                 setSelectedName(s);
-                handleSearch(s);
+                setShowSuggestions(false);
               }}
               className="w-full flex items-center gap-2 px-3.5 py-2.5 text-xs text-slate-300 hover:bg-slate-800/40 text-left transition-colors font-sans"
               type="button"
@@ -233,16 +190,41 @@ export default function CompareDrugs() {
   const [drugA, setDrugA] = useState<FullDrugData | null>(null);
   const [drugB, setDrugB] = useState<FullDrugData | null>(null);
   
-  const [loadingA, setLoadingA] = useState(false);
-  const [loadingB, setLoadingB] = useState(false);
+  const [queryA, setQueryA] = useState("");
+  const [queryB, setQueryB] = useState("");
+  
+  const [compareLoading, setCompareLoading] = useState(false);
+  const [errorA, setErrorA] = useState<string | null>(null);
+  const [errorB, setErrorB] = useState<string | null>(null);
+  const [compareError, setCompareError] = useState<string | null>(null);
 
-  // Example comparison pairs to preload
-  const [presetQuery, setPresetQuery] = useState<{ a: string; b: string } | null>(null);
-
-  // AI Compare states
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiResult, setAiResult] = useState<string | null>(null);
-  const [aiError, setAiError] = useState<string | null>(null);
+  // Pool of 20 drug pairs to select 3 randomly on mount
+  const [randomPresets] = useState(() => {
+    const pool = [
+      { label: 'Aspirin vs Ibuprofen', a: 'Aspirin', b: 'Ibuprofen' },
+      { label: 'Metformin vs Glipizide', a: 'Metformin', b: 'Glipizide' },
+      { label: 'Sildenafil vs Tadalafil', a: 'Sildenafil', b: 'Tadalafil' },
+      { label: 'Atorvastatin vs Rosuvastatin', a: 'Atorvastatin', b: 'Rosuvastatin' },
+      { label: 'Omeprazole vs Pantoprazole', a: 'Omeprazole', b: 'Pantoprazole' },
+      { label: 'Amoxicillin vs Azithromycin', a: 'Amoxicillin', b: 'Azithromycin' },
+      { label: 'Metoprolol vs Atenolol', a: 'Metoprolol', b: 'Atenolol' },
+      { label: 'Sertraline vs Fluoxetine', a: 'Sertraline', b: 'Fluoxetine' },
+      { label: 'Amlodipine vs Nifedipine', a: 'Amlodipine', b: 'Nifedipine' },
+      { label: 'Warfarin vs Rivaroxaban', a: 'Warfarin', b: 'Rivaroxaban' },
+      { label: 'Paracetamol vs Aspirin', a: 'Paracetamol', b: 'Aspirin' },
+      { label: 'Lisinopril vs Enalapril', a: 'Lisinopril', b: 'Enalapril' },
+      { label: 'Cetirizine vs Loratadine', a: 'Cetirizine', b: 'Loratadine' },
+      { label: 'Diazepam vs Alprazolam', a: 'Diazepam', b: 'Alprazolam' },
+      { label: 'Morphine vs Tramadol', a: 'Morphine', b: 'Tramadol' },
+      { label: 'Dexamethasone vs Prednisolone', a: 'Dexamethasone', b: 'Prednisolone' },
+      { label: 'Ciprofloxacin vs Levofloxacin', a: 'Ciprofloxacin', b: 'Levofloxacin' },
+      { label: 'Metronidazole vs Tinidazole', a: 'Metronidazole', b: 'Tinidazole' },
+      { label: 'Gabapentin vs Pregabalin', a: 'Gabapentin', b: 'Pregabalin' },
+      { label: 'Losartan vs Valsartan', a: 'Losartan', b: 'Valsartan' }
+    ];
+    const shuffled = [...pool].sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, 3);
+  });
 
   // Trigger preset load
   const loadPreset = (aName: string, bName: string) => {
@@ -250,7 +232,63 @@ export default function CompareDrugs() {
     setDrugB(null);
     setAiResult(null);
     setAiError(null);
-    setPresetQuery({ a: aName, b: bName });
+    setQueryA(aName);
+    setQueryB(bName);
+    setErrorA(null);
+    setErrorB(null);
+    setCompareError(null);
+  };
+
+  // AI Compare states
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResult, setAiResult] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  const handleCompareInitiate = async () => {
+    if (!queryA.trim() || !queryB.trim()) return;
+    setDrugA(null);
+    setDrugB(null);
+    setAiResult(null);
+    setAiError(null);
+    setErrorA(null);
+    setErrorB(null);
+    setCompareError(null);
+    setCompareLoading(true);
+
+    try {
+      const [resA, resB] = await Promise.allSettled([
+        fetchDrugData(queryA.trim()),
+        fetchDrugData(queryB.trim())
+      ]);
+
+      let dataA: FullDrugData | null = null;
+      let dataB: FullDrugData | null = null;
+
+      if (resA.status === "fulfilled") {
+        dataA = resA.value;
+        setDrugA(dataA);
+        setQueryA(dataA.overview.genericName);
+      } else {
+        setErrorA(resA.reason?.message || "Drug A not found in registries.");
+      }
+
+      if (resB.status === "fulfilled") {
+        dataB = resB.value;
+        setDrugB(dataB);
+        setQueryB(dataB.overview.genericName);
+      } else {
+        setErrorB(resB.reason?.message || "Drug B not found in registries.");
+      }
+
+      if (!dataA || !dataB) {
+        setCompareError("Could not fetch comparison data. Please ensure both drug names are spelled correctly.");
+      }
+    } catch (err: any) {
+      console.error("Comparison fetch error:", err);
+      setCompareError("An unexpected error occurred while fetching comparison data.");
+    } finally {
+      setCompareLoading(false);
+    }
   };
 
   const handleAiCompare = async () => {
@@ -351,15 +389,11 @@ export default function CompareDrugs() {
         {/* Chips for fast loading examples */}
         <div className="flex items-center gap-2 flex-wrap text-xs">
           <span className="text-slate-500 font-mono text-[11px] font-bold uppercase">Quick Presets:</span>
-          {[
-            { label: "Aspirin vs Ibuprofen", a: "Aspirin", b: "Ibuprofen" },
-            { label: "Metformin vs Glipizide", a: "Metformin", b: "Glipizide" },
-            { label: "Sildenafil vs Tadalafil", a: "Sildenafil", b: "Tadalafil" }
-          ].map((pair) => (
+          {randomPresets.map((pair) => (
             <button
               key={pair.label}
               onClick={() => loadPreset(pair.a, pair.b)}
-              disabled={loadingA || loadingB || aiLoading}
+              disabled={compareLoading || aiLoading}
               className="px-3 py-1.5 rounded-lg bg-[#112240]/40 border border-slate-800 text-[#64FFDA] hover:text-white hover:bg-indigo-600/20 hover:border-indigo-500/30 text-[11px] font-medium transition-all cursor-pointer disabled:opacity-50"
             >
               {pair.label}
@@ -377,18 +411,49 @@ export default function CompareDrugs() {
         <DrugSearchInput
           label="Drug A (Reference Compound)"
           placeholder="Type name (e.g., Aspirin, Paracetamol...)"
-          onDrugSelected={setDrugA}
-          onLoadingState={setLoadingA}
-          initialValue={presetQuery?.a}
+          query={queryA}
+          setQuery={setQueryA}
+          error={errorA}
+          loading={compareLoading}
         />
 
         <DrugSearchInput
           label="Drug B (Comparator Compound)"
           placeholder="Type name (e.g., Ibuprofen, Celecoxib...)"
-          onDrugSelected={setDrugB}
-          onLoadingState={setLoadingB}
-          initialValue={presetQuery?.b}
+          query={queryB}
+          setQuery={setQueryB}
+          error={errorB}
+          loading={compareLoading}
         />
+
+        {queryA.trim() && queryB.trim() && (
+          <div className="col-span-1 md:col-span-2 flex justify-center mt-2">
+            <button
+              onClick={handleCompareInitiate}
+              disabled={compareLoading || !queryA.trim() || !queryB.trim()}
+              style={{ padding: "12px", borderRadius: "10px" }}
+              className="w-full text-[#0A192F] bg-[#64FFDA] hover:bg-[#52ebd0] disabled:bg-slate-800 disabled:text-slate-500 font-bold text-sm tracking-wide shadow-lg transition-all duration-200 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
+            >
+              {compareLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Retrieving Comparative Profiles...
+                </>
+              ) : (
+                <>
+                  Compare Drugs &rarr;
+                </>
+              )}
+            </button>
+          </div>
+        )}
+
+        {compareError && (
+          <div className="col-span-1 md:col-span-2 mt-2 p-4 rounded-xl border border-rose-500/20 bg-rose-500/5 text-rose-300 text-xs flex items-center gap-3">
+            <ShieldAlert className="w-5 h-5 flex-shrink-0 text-rose-400" />
+            <span>{compareError}</span>
+          </div>
+        )}
       </div>
 
       {/* MAIN VIEW CONTENT */}

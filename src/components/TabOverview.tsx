@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   Copy, 
   Check, 
@@ -12,7 +12,11 @@ import {
   Compass,
   FileText,
   Columns,
-  GraduationCap 
+  GraduationCap,
+  Loader2,
+  Building,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react";
 import { DrugOverview, FullDrugData } from "../types";
 import DataSourceBadge from "./DataSourceBadge";
@@ -397,6 +401,359 @@ export default function TabOverview({ overview, fullData, setActiveTab }: TabOve
           )}
         </div>
       </div>
+
+      {/* Commercial Availability & Manufacturers Section */}
+      <CommercialAvailability genericName={overview.genericName} cid={overview.cid} />
+    </div>
+  );
+}
+
+function CommercialAvailability({ genericName, cid }: { genericName: string; cid: string }) {
+  const [loading, setLoading] = useState(true);
+  const [fdaData, setFdaData] = useState<{
+    manufacturers: string[];
+    brandNames: string[];
+    applicationNumbers: string[];
+    routes: string[];
+    dosageForms: string[];
+  } | null>(null);
+  const [vendors, setVendors] = useState<string[]>([]);
+  const [showAllManufacturers, setShowAllManufacturers] = useState(false);
+  const [showAllBrands, setShowAllBrands] = useState(false);
+  const [showAllVendors, setShowAllVendors] = useState(false);
+  const [activeRegion, setActiveRegion] = useState<"All" | "India" | "USA" | "Europe">("All");
+
+  useEffect(() => {
+    let isMounted = true;
+    setLoading(true);
+
+    async function fetchData() {
+      try {
+        // Fetch from OpenFDA Label API
+        let fdaUrl = `https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${encodeURIComponent(genericName)}"\&limit=20`;
+        let res = await fetch(fdaUrl);
+        if (!res.ok) {
+          fdaUrl = `https://api.fda.gov/drug/label.json?search=openfda.generic_name:${encodeURIComponent(genericName)}\&limit=20`;
+          res = await fetch(fdaUrl);
+        }
+
+        let extractedFda = {
+          manufacturers: [] as string[],
+          brandNames: [] as string[],
+          applicationNumbers: [] as string[],
+          routes: [] as string[],
+          dosageForms: [] as string[],
+        };
+
+        if (res.ok) {
+          const data = await res.json();
+          const results = data?.results || [];
+          
+          const mSet = new Set<string>();
+          const bSet = new Set<string>();
+          const aSet = new Set<string>();
+          const rSet = new Set<string>();
+          const dSet = new Set<string>();
+
+          results.forEach((item: any) => {
+            const openfda = item.openfda || {};
+            if (openfda.manufacturer_name) {
+              openfda.manufacturer_name.forEach((m: string) => m && mSet.add(m.trim()));
+            }
+            if (openfda.brand_name) {
+              openfda.brand_name.forEach((b: string) => b && bSet.add(b.trim()));
+            }
+            if (openfda.application_number) {
+              openfda.application_number.forEach((a: string) => a && aSet.add(a.trim()));
+            }
+            if (openfda.route) {
+              openfda.route.forEach((r: string) => r && rSet.add(r.trim()));
+            }
+            if (openfda.dosage_form) {
+              openfda.dosage_form.forEach((d: string) => d && dSet.add(d.trim()));
+            }
+          });
+
+          extractedFda = {
+            manufacturers: Array.from(mSet),
+            brandNames: Array.from(bSet),
+            applicationNumbers: Array.from(aSet),
+            routes: Array.from(rSet),
+            dosageForms: Array.from(dSet),
+          };
+        }
+
+        // Fetch PubChem compound vendor data (RegistryID xrefs)
+        let extractedVendors: string[] = [];
+        if (cid && cid !== "Pre-registered experimental API" && /^\d+$/.test(cid)) {
+          const pcUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${cid}/xrefs/RegistryID/JSON`;
+          const pcRes = await fetch(pcUrl);
+          if (pcRes.ok) {
+            const pcJson = await pcRes.json();
+            const ids: string[] = pcJson.InformationList?.Information?.[0]?.RegistryID || [];
+            extractedVendors = Array.from(new Set(ids))
+              .filter(id => /[a-zA-Z]/.test(id) && id.length > 2 && !id.startsWith("SID") && !id.startsWith("CHEBI"))
+              .slice(0, 30);
+          }
+        }
+
+        if (isMounted) {
+          setFdaData(extractedFda);
+          setVendors(extractedVendors);
+        }
+      } catch (err) {
+        console.error("Error loading commercial and supplier details:", err);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchData();
+    return () => {
+      isMounted = false;
+    };
+  }, [genericName, cid]);
+
+  if (loading) {
+    return (
+      <div className="p-6 rounded-2xl border border-slate-800 bg-slate-900/20 flex flex-col items-center justify-center min-h-[220px] space-y-3">
+        <Loader2 className="w-8 h-8 text-[#64FFDA] animate-spin" />
+        <span className="text-xs font-mono text-slate-500 animate-pulse">
+          Querying FDA Label Registries & Supplier Catalogs...
+        </span>
+      </div>
+    );
+  }
+
+  const mfrs = fdaData?.manufacturers || [];
+  const brands = fdaData?.brandNames || [];
+  const appNums = fdaData?.applicationNumbers || [];
+  const routes = fdaData?.routes || [];
+  const dosages = fdaData?.dosageForms || [];
+
+  // Sort manufacturers alphabetically as requested
+  const sortedMfrs = [...mfrs].sort((a, b) => a.localeCompare(b));
+
+  // Region filtering helper
+  const getFilteredManufacturers = (list: string[], region: string) => {
+    if (region === "All") return list;
+    
+    let keywords: string[] = [];
+    if (region === "India") {
+      keywords = ['india', 'pharma', 'ltd', 'cipla', 'sun', 'ranbaxy', 'lupin', 'dr reddy', 'torrent', 'cadila', 'alkem', 'mankind', 'intas', 'glenmark', 'zydus'];
+    } else if (region === "USA") {
+      keywords = ['usa', 'u.s.', 'inc', 'united states', 'pfizer', 'lilly', 'merck', 'abbott', 'amgen', 'gilead', 'bristol-myers', 'johnson', 'moderna', 'wyeth', 'baxter'];
+    } else if (region === "Europe") {
+      keywords = ['europe', 'eu', 'gmbh', 'ag', 's.a.', 's.p.a.', 'novartis', 'roche', 'sanofi', 'gsk', 'glaxosmithkline', 'astrazeneca', 'bayer', 'boehringer', 'novo nordisk', 'sandoz', 'germany', 'france', 'italy', 'switzerland', 'spain', 'uk', 'london'];
+    }
+    
+    return list.filter(m => {
+      const mLower = m.toLowerCase();
+      return keywords.some(kw => mLower.includes(kw));
+    });
+  };
+
+  const filteredMfrs = getFilteredManufacturers(sortedMfrs, activeRegion);
+
+  const visibleMfrs = showAllManufacturers ? filteredMfrs : filteredMfrs.slice(0, 8);
+  const visibleBrands = showAllBrands ? brands : brands.slice(0, 6);
+  const visibleVendors = showAllVendors ? vendors : vendors.slice(0, 10);
+
+  return (
+    <div className="p-4 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/20 space-y-6">
+      <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+        <Building className="w-5 h-5 text-indigo-400" />
+        <h3 className="text-sm sm:text-base font-semibold text-slate-200">
+          Commercial Availability & Manufacturers
+        </h3>
+      </div>
+
+      {/* Grid of details: Route, Dosage Forms, and NDA/ANDA Numbers */}
+      {(routes.length > 0 || dosages.length > 0 || appNums.length > 0) && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-950/40 p-4 rounded-xl border border-slate-800/60 text-xs">
+          <div>
+            <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
+              Registered Routes
+            </span>
+            {routes.length > 0 ? (
+              <div className="text-slate-300 font-medium font-sans">
+                {routes.join(", ")}
+              </div>
+            ) : (
+              <span className="text-slate-600 italic">Not specified</span>
+            )}
+          </div>
+          <div>
+            <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
+              Dosage Forms Available
+            </span>
+            {dosages.length > 0 ? (
+              <div className="text-slate-300 font-medium font-sans truncate" title={dosages.join(", ")}>
+                {dosages.join(", ")}
+              </div>
+            ) : (
+              <span className="text-slate-600 italic">Not specified</span>
+            )}
+          </div>
+          <div>
+            <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">
+              FDA NDA/ANDA Application ID(s)
+            </span>
+            {appNums.length > 0 ? (
+              <div className="text-indigo-400 font-mono font-medium truncate" title={appNums.join(", ")}>
+                {appNums.join(", ")}
+              </div>
+            ) : (
+              <span className="text-slate-600 italic">Not specified</span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Subsection 1: Known Manufacturers */}
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h4 className="text-xs sm:text-sm font-semibold text-slate-300 uppercase tracking-wider font-mono">
+            Known Manufacturers
+          </h4>
+          
+          {/* Simple Country Filter Row */}
+          <div className="flex flex-wrap items-center gap-1">
+            {(["All", "India", "USA", "Europe"] as const).map((region) => (
+              <button
+                key={region}
+                onClick={() => {
+                  setActiveRegion(region);
+                  setShowAllManufacturers(false);
+                }}
+                className={`px-2 py-0.5 rounded text-[10px] font-mono transition-all cursor-pointer ${
+                  activeRegion === region
+                    ? "bg-[#64FFDA] text-[#0A192F] font-bold shadow-sm"
+                    : "bg-[#112240] text-slate-400 hover:text-slate-200 border border-[#233554]/60"
+                }`}
+              >
+                {region}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {filteredMfrs.length > 0 ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {visibleMfrs.map((mfr) => (
+                <span
+                  key={mfr}
+                  className="px-3 py-1.5 rounded-full bg-[#112240] border border-[#233554] text-[#64FFDA] text-[11px] sm:text-xs font-medium font-mono hover:border-[#64FFDA]/40 transition-colors"
+                >
+                  {mfr}
+                </span>
+              ))}
+            </div>
+            
+            <div className="flex items-center justify-between text-xs text-slate-500 font-mono mt-2 pt-1 border-t border-slate-900">
+              <span>Showing {visibleMfrs.length} of {filteredMfrs.length} manufacturers</span>
+              {filteredMfrs.length > 8 && (
+                <button
+                  onClick={() => setShowAllManufacturers(!showAllManufacturers)}
+                  className="text-[#64FFDA] hover:underline font-semibold cursor-pointer flex items-center gap-1"
+                >
+                  {showAllManufacturers ? "Show less ←" : "Show all →"}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="text-xs text-slate-500 italic font-sans p-3 bg-slate-950/20 rounded-lg border border-slate-900">
+            {activeRegion === "All"
+              ? "Manufacturer data not available in OpenFDA registry"
+              : `No manufacturers matching region '${activeRegion}' found.`}
+          </div>
+        )}
+      </div>
+
+      {/* Subsection 2: Marketed Brand Names */}
+      <div className="space-y-3">
+        <h4 className="text-xs sm:text-sm font-semibold text-slate-300 uppercase tracking-wider font-mono">
+          Marketed Brand Names
+        </h4>
+        {brands.length > 0 ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {visibleBrands.map((brand) => (
+                <span
+                  key={brand}
+                  className="px-3 py-1.5 rounded-full bg-[#112240] border border-[#233554]/60 text-amber-400 text-[11px] sm:text-xs font-medium font-sans hover:border-amber-500/30 transition-colors"
+                >
+                  {brand}
+                </span>
+              ))}
+            </div>
+            
+            <div className="flex items-center justify-between text-xs text-slate-500 font-mono mt-2 pt-1 border-t border-slate-900">
+              <span>Showing {visibleBrands.length} of {brands.length} brand names</span>
+              {brands.length > 6 && (
+                <button
+                  onClick={() => setShowAllBrands(!showAllBrands)}
+                  className="text-amber-400 hover:underline font-semibold cursor-pointer flex items-center gap-1"
+                >
+                  {showAllBrands ? "Show less ←" : "Show all →"}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="text-xs text-slate-500 italic font-sans p-3 bg-slate-950/20 rounded-lg border border-slate-900">
+            No brand names indexed in OpenFDA registry.
+          </div>
+        )}
+      </div>
+
+      {/* PubChem Vendor / Supplier section */}
+      {vendors.length > 0 && (
+        <div className="space-y-3 border-t border-slate-800/60 pt-4">
+          <h4 className="text-xs sm:text-sm font-semibold text-slate-300 uppercase tracking-wider font-mono flex items-center gap-1.5">
+            <span>🔬</span> Additional Chemical Suppliers & Registries (PubChem)
+          </h4>
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {visibleVendors.map((vendor) => (
+                <span
+                  key={vendor}
+                  className="px-2.5 py-1 rounded-lg bg-[#112240]/40 border border-slate-800 text-slate-300 text-[10px] sm:text-[11px] font-sans hover:border-indigo-500/30 transition-colors"
+                >
+                  {vendor}
+                </span>
+              ))}
+            </div>
+            {vendors.length > 10 && (
+              <button
+                onClick={() => setShowAllVendors(!showAllVendors)}
+                className="flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300 font-medium cursor-pointer transition-colors"
+              >
+                {showAllVendors ? (
+                  <>
+                    <ChevronUp className="w-4 h-4" />
+                    Hide suppliers
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-4 h-4" />
+                    Show all {vendors.length} supplier listings
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Muted notes footer */}
+      <p className="text-[10px] text-slate-500 font-mono italic leading-relaxed pt-2 border-t border-slate-850">
+        Source: FDA drug label registry. May not include all global manufacturers or brands. Chemical suppliers sourced from PubChem RegistryIDs database.
+      </p>
     </div>
   );
 }

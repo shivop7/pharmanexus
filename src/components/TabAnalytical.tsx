@@ -214,19 +214,12 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
               <CheckCircle className="w-4.5 h-4.5" /> Saved changes
             </span>
           )}
-          {isEditing ? (
+          {isEditing && (
             <button
               onClick={handleSave}
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs sm:text-sm shadow-md cursor-pointer transition-all active:scale-95"
             >
               <Save className="w-4 h-4" /> Save Lab Data
-            </button>
-          ) : (
-            <button
-              onClick={() => setIsEditing(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white font-medium text-xs sm:text-sm cursor-pointer transition-all active:scale-95"
-            >
-              <Edit3 className="w-4 h-4 text-indigo-400" /> Edit Lab Parameters
             </button>
           )}
         </div>
