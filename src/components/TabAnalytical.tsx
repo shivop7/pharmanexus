@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Edit3, Save, CheckCircle, HelpCircle, Columns, Eye, Sparkles, Bot, AlertCircle, FlaskConical } from "lucide-react";
+import { HelpCircle, Columns, Eye, Sparkles, Bot, AlertCircle, FlaskConical } from "lucide-react";
 import { DrugAnalytical, FullDrugData } from "../types";
 import DataSourceBadge from "./DataSourceBadge";
 import CollapsibleTextBox from "./CollapsibleTextBox";
@@ -14,23 +14,13 @@ type MethodCategory = "All" | "Chromatography" | "Spectroscopy" | "Thermal & Sol
 
 export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAnalyticalProps) {
   const [activeCategory, setActiveCategory] = useState<MethodCategory>("All");
-  const [isEditing, setIsEditing] = useState(false);
-  const [methods, setMethods] = useState<DrugAnalytical>({ ...analytical });
-  const [savedNotice, setSavedNotice] = useState(false);
-
-  const handleSave = () => {
-    onUpdate(methods);
-    setIsEditing(false);
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 3000);
-  };
 
   const getPlaceholderStyle = (val: string) => {
     return val && val.trim().length > 0 ? "text-slate-200" : "text-slate-600 italic font-mono text-xs";
   };
 
   const renderFieldValue = (val: string) => {
-    return val && val.trim().length > 0 ? val : "Data not available — add manually";
+    return val && val.trim().length > 0 ? val : "Data not available";
   };
 
   // AI-Generated Method Suggestions Logic
@@ -171,12 +161,27 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
         }
       };
 
-      const res = await fetch("/api/gemini/analytical-suggestions", {
+      const apiKey = (import.meta as any).env.VITE_GEMINI_API_KEY || "";
+      const systemPrompt = `You are PharmaNexus AI, an expert analytical chemist and pharmaceutical quality control specialist. Given a drug's structural properties, generate detailed and realistic laboratory testing specifications for UV-Vis spectrophotometry, HPTLC, and Method Validation parameters.
+
+You must generate exactly 3 sections:
+1) UV-Vis Wavelength Suggestions: Specify the ideal solvent system (e.g. 0.1N HCl, Methanol, or Phosphate Buffer pH 6.8) and the expected maximum absorption wavelength (lambda_max) with scientific justification based on chromophores.
+2) HPTLC Fingerprint Method: Specify stationary phase, precise mobile phase ratio, and expected Rf values for fingerprinting or assay.
+3) Validation Targets (LOD/LOQ/Linearity): Provide realistic LOD/LOQ values in mcg/mL, typical linearity range, and precision standards.
+
+Keep each section detailed, highly technical, and formatted as continuous text paragraphs. Use LaTeX-like syntax for chemical formulas or symbols where appropriate.`;
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ drugData: payload })
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `${systemPrompt}\n\nDrug Data:\n${JSON.stringify(payload)}` }] }],
+          generationConfig: {
+            temperature: 0.2
+          }
+        })
       });
 
       if (!res.ok) {
@@ -184,7 +189,8 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
       }
 
       const data = await res.json();
-      const parsed = parseSuggestionsText(data.text);
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const parsed = parseSuggestionsText(text);
       
       sessionStorage.setItem(cacheKey, JSON.stringify(parsed));
       setSuggestions(parsed);
@@ -206,22 +212,6 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
             Standard Testing & Analytical Methods
           </h2>
           <DataSourceBadge sources={["Spectrabase", "PharmaMethods", "ChEMBL"]} />
-        </div>
-
-        <div className="flex items-center gap-3">
-          {savedNotice && (
-            <span className="text-xs text-emerald-400 font-mono flex items-center gap-1 animate-fadeIn">
-              <CheckCircle className="w-4.5 h-4.5" /> Saved changes
-            </span>
-          )}
-          {isEditing && (
-            <button
-              onClick={handleSave}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs sm:text-sm shadow-md cursor-pointer transition-all active:scale-95"
-            >
-              <Save className="w-4 h-4" /> Save Lab Data
-            </button>
-          )}
         </div>
       </div>
 
@@ -253,83 +243,28 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
                 HPLC Method Development
               </h3>
               <div className="space-y-3">
-                {isEditing ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1 col-span-2">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Column</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.hplc.column}
-                        placeholder="e.g. C18, 250 x 4.6 mm, 5 µm"
-                        onChange={(e) => setMethods({ ...methods, hplc: { ...methods.hplc, column: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Mobile Phase</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.hplc.mobilePhase}
-                        placeholder="e.g. Methanol : Water (80:20)"
-                        onChange={(e) => setMethods({ ...methods, hplc: { ...methods.hplc, mobilePhase: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Flow Rate</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.hplc.flowRate}
-                        placeholder="e.g. 1.0 mL/min"
-                        onChange={(e) => setMethods({ ...methods, hplc: { ...methods.hplc, flowRate: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Detection</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.hplc.detection}
-                        placeholder="e.g. UV at 254 nm"
-                        onChange={(e) => setMethods({ ...methods, hplc: { ...methods.hplc, detection: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Retention Time</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.hplc.retentionTime}
-                        placeholder="e.g. 5.4 min"
-                        onChange={(e) => setMethods({ ...methods, hplc: { ...methods.hplc, retentionTime: e.target.value } })}
-                      />
-                    </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 text-xs">
+                  <div className="sm:col-span-2">
+                    <span className="block text-slate-500 font-mono">Column:</span>
+                    <span className={getPlaceholderStyle(analytical.hplc.column)}>{renderFieldValue(analytical.hplc.column)}</span>
                   </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 text-xs">
-                    <div className="sm:col-span-2">
-                      <span className="block text-slate-500 font-mono">Column:</span>
-                      <span className={getPlaceholderStyle(methods.hplc.column)}>{renderFieldValue(methods.hplc.column)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Mobile Phase:</span>
-                      <span className={getPlaceholderStyle(methods.hplc.mobilePhase)}>{renderFieldValue(methods.hplc.mobilePhase)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Flow Rate:</span>
-                      <span className={getPlaceholderStyle(methods.hplc.flowRate)}>{renderFieldValue(methods.hplc.flowRate)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Detection:</span>
-                      <span className={getPlaceholderStyle(methods.hplc.detection)}>{renderFieldValue(methods.hplc.detection)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Retention Time:</span>
-                      <span className={getPlaceholderStyle(methods.hplc.retentionTime)}>{renderFieldValue(methods.hplc.retentionTime)}</span>
-                    </div>
+                  <div>
+                    <span className="block text-slate-500 font-mono">Mobile Phase:</span>
+                    <span className={getPlaceholderStyle(analytical.hplc.mobilePhase)}>{renderFieldValue(analytical.hplc.mobilePhase)}</span>
                   </div>
-                )}
+                  <div>
+                    <span className="block text-slate-500 font-mono">Flow Rate:</span>
+                    <span className={getPlaceholderStyle(analytical.hplc.flowRate)}>{renderFieldValue(analytical.hplc.flowRate)}</span>
+                  </div>
+                  <div>
+                    <span className="block text-slate-500 font-mono">Detection:</span>
+                    <span className={getPlaceholderStyle(analytical.hplc.detection)}>{renderFieldValue(analytical.hplc.detection)}</span>
+                  </div>
+                  <div>
+                    <span className="block text-slate-500 font-mono">Retention Time:</span>
+                    <span className={getPlaceholderStyle(analytical.hplc.retentionTime)}>{renderFieldValue(analytical.hplc.retentionTime)}</span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -339,83 +274,28 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
                 UPLC Method Development
               </h3>
               <div className="space-y-3">
-                {isEditing ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1 col-span-2">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Column</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.uplc.column}
-                        placeholder="e.g. Acquity BEH C18, 50 x 2.1 mm, 1.7 µm"
-                        onChange={(e) => setMethods({ ...methods, uplc: { ...methods.uplc, column: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Mobile Phase</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.uplc.mobilePhase}
-                        placeholder="e.g. Acetonitrile : Water (90:10)"
-                        onChange={(e) => setMethods({ ...methods, uplc: { ...methods.uplc, mobilePhase: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Flow Rate</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.uplc.flowRate}
-                        placeholder="e.g. 0.4 mL/min"
-                        onChange={(e) => setMethods({ ...methods, uplc: { ...methods.uplc, flowRate: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Detection</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.uplc.detection}
-                        placeholder="e.g. Photo-diode Array PDA"
-                        onChange={(e) => setMethods({ ...methods, uplc: { ...methods.uplc, detection: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Retention Time</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.uplc.retentionTime}
-                        placeholder="e.g. 1.8 min"
-                        onChange={(e) => setMethods({ ...methods, uplc: { ...methods.uplc, retentionTime: e.target.value } })}
-                      />
-                    </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 text-xs">
+                  <div className="sm:col-span-2">
+                    <span className="block text-slate-500 font-mono">Column:</span>
+                    <span className={getPlaceholderStyle(analytical.uplc.column)}>{renderFieldValue(analytical.uplc.column)}</span>
                   </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 text-xs">
-                    <div className="sm:col-span-2">
-                      <span className="block text-slate-500 font-mono">Column:</span>
-                      <span className={getPlaceholderStyle(methods.uplc.column)}>{renderFieldValue(methods.uplc.column)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Mobile Phase:</span>
-                      <span className={getPlaceholderStyle(methods.uplc.mobilePhase)}>{renderFieldValue(methods.uplc.mobilePhase)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Flow Rate:</span>
-                      <span className={getPlaceholderStyle(methods.uplc.flowRate)}>{renderFieldValue(methods.uplc.flowRate)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Detection:</span>
-                      <span className={getPlaceholderStyle(methods.uplc.detection)}>{renderFieldValue(methods.uplc.detection)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Retention Time:</span>
-                      <span className={getPlaceholderStyle(methods.uplc.retentionTime)}>{renderFieldValue(methods.uplc.retentionTime)}</span>
-                    </div>
+                  <div>
+                    <span className="block text-slate-500 font-mono">Mobile Phase:</span>
+                    <span className={getPlaceholderStyle(analytical.uplc.mobilePhase)}>{renderFieldValue(analytical.uplc.mobilePhase)}</span>
                   </div>
-                )}
+                  <div>
+                    <span className="block text-slate-500 font-mono">Flow Rate:</span>
+                    <span className={getPlaceholderStyle(analytical.uplc.flowRate)}>{renderFieldValue(analytical.uplc.flowRate)}</span>
+                  </div>
+                  <div>
+                    <span className="block text-slate-500 font-mono">Detection:</span>
+                    <span className={getPlaceholderStyle(analytical.uplc.detection)}>{renderFieldValue(analytical.uplc.detection)}</span>
+                  </div>
+                  <div>
+                    <span className="block text-slate-500 font-mono">Retention Time:</span>
+                    <span className={getPlaceholderStyle(analytical.uplc.retentionTime)}>{renderFieldValue(analytical.uplc.retentionTime)}</span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -425,69 +305,24 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
                 HPTLC Fingerprinting
               </h3>
               <div className="space-y-3">
-                {isEditing ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Stationary Phase</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.hptlc.stationaryPhase}
-                        placeholder="e.g. Silica gel 60 F254"
-                        onChange={(e) => setMethods({ ...methods, hptlc: { ...methods.hptlc, stationaryPhase: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Mobile Phase</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.hptlc.mobilePhase}
-                        placeholder="e.g. Ethyl Acetate : Hexane"
-                        onChange={(e) => setMethods({ ...methods, hptlc: { ...methods.hptlc, mobilePhase: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Rf Value</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.hptlc.rfValue}
-                        placeholder="e.g. 0.45"
-                        onChange={(e) => setMethods({ ...methods, hptlc: { ...methods.hptlc, rfValue: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Detection</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.hptlc.detection}
-                        placeholder="e.g. Densitometric scanner at 366 nm"
-                        onChange={(e) => setMethods({ ...methods, hptlc: { ...methods.hptlc, detection: e.target.value } })}
-                      />
-                    </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 text-xs">
+                  <div>
+                    <span className="block text-slate-500 font-mono">Stationary Phase:</span>
+                    <span className={getPlaceholderStyle(analytical.hptlc.stationaryPhase)}>{renderFieldValue(analytical.hptlc.stationaryPhase)}</span>
                   </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 text-xs">
-                    <div>
-                      <span className="block text-slate-500 font-mono">Stationary Phase:</span>
-                      <span className={getPlaceholderStyle(methods.hptlc.stationaryPhase)}>{renderFieldValue(methods.hptlc.stationaryPhase)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Mobile Phase:</span>
-                      <span className={getPlaceholderStyle(methods.hptlc.mobilePhase)}>{renderFieldValue(methods.hptlc.mobilePhase)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Rf Value:</span>
-                      <span className={getPlaceholderStyle(methods.hptlc.rfValue)}>{renderFieldValue(methods.hptlc.rfValue)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Detection:</span>
-                      <span className={getPlaceholderStyle(methods.hptlc.detection)}>{renderFieldValue(methods.hptlc.detection)}</span>
-                    </div>
+                  <div>
+                    <span className="block text-slate-500 font-mono">Mobile Phase:</span>
+                    <span className={getPlaceholderStyle(analytical.hptlc.mobilePhase)}>{renderFieldValue(analytical.hptlc.mobilePhase)}</span>
                   </div>
-                )}
+                  <div>
+                    <span className="block text-slate-500 font-mono">Rf Value:</span>
+                    <span className={getPlaceholderStyle(analytical.hptlc.rfValue)}>{renderFieldValue(analytical.hptlc.rfValue)}</span>
+                  </div>
+                  <div>
+                    <span className="block text-slate-500 font-mono">Detection:</span>
+                    <span className={getPlaceholderStyle(analytical.hptlc.detection)}>{renderFieldValue(analytical.hptlc.detection)}</span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -500,55 +335,25 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
                 {/* TLC */}
                 <div className="space-y-2">
                   <span className="block text-[11px] font-mono text-slate-500 uppercase tracking-wider font-semibold">TLC Chromatography details</span>
-                  {isEditing ? (
-                    <textarea
-                      rows={2}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                      placeholder="Specify stationary/mobile system..."
-                      value={methods.tlc.details}
-                      onChange={(e) => setMethods({ ...methods, tlc: { ...methods.tlc, details: e.target.value } })}
-                    />
-                  ) : (
-                    <p className={`text-xs leading-relaxed ${getPlaceholderStyle(methods.tlc.details)}`}>
-                      {renderFieldValue(methods.tlc.details)}
-                    </p>
-                  )}
+                  <p className={`text-xs leading-relaxed ${getPlaceholderStyle(analytical.tlc.details)}`}>
+                    {renderFieldValue(analytical.tlc.details)}
+                  </p>
                 </div>
 
                 {/* GC */}
                 <div className="space-y-2">
                   <span className="block text-[11px] font-mono text-slate-500 uppercase tracking-wider font-semibold">GC Parameters & Carrier Gas</span>
-                  {isEditing ? (
-                    <textarea
-                      rows={2}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                      placeholder="Column oven temp, carrier gas flow..."
-                      value={methods.gc.parameters}
-                      onChange={(e) => setMethods({ ...methods, gc: { ...methods.gc, parameters: e.target.value } })}
-                    />
-                  ) : (
-                    <p className={`text-xs leading-relaxed ${getPlaceholderStyle(methods.gc.parameters)}`}>
-                      {renderFieldValue(methods.gc.parameters)}
-                    </p>
-                  )}
+                  <p className={`text-xs leading-relaxed ${getPlaceholderStyle(analytical.gc.parameters)}`}>
+                    {renderFieldValue(analytical.gc.parameters)}
+                  </p>
                 </div>
 
                 {/* LC-MS/MS */}
                 <div className="space-y-2">
                   <span className="block text-[11px] font-mono text-slate-500 uppercase tracking-wider font-semibold">LC-MS/MS Ion Transitions</span>
-                  {isEditing ? (
-                    <textarea
-                      rows={2}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                      placeholder="Precursor / product ions, MRM values..."
-                      value={methods.lcms.conditions}
-                      onChange={(e) => setMethods({ ...methods, lcms: { ...methods.lcms, conditions: e.target.value } })}
-                    />
-                  ) : (
-                    <p className={`text-xs leading-relaxed ${getPlaceholderStyle(methods.lcms.conditions)}`}>
-                      {renderFieldValue(methods.lcms.conditions)}
-                    </p>
-                  )}
+                  <p className={`text-xs leading-relaxed ${getPlaceholderStyle(analytical.lcms.conditions)}`}>
+                    {renderFieldValue(analytical.lcms.conditions)}
+                  </p>
                 </div>
               </div>
             </div>
@@ -564,55 +369,20 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
                 UV-Visible Spectroscopy
               </h3>
               <div className="space-y-3">
-                {isEditing ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">λmax (nm)</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none font-mono"
-                        value={methods.uv.lambdaMax}
-                        placeholder="e.g. 242 nm"
-                        onChange={(e) => setMethods({ ...methods, uv: { ...methods.uv, lambdaMax: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Solvent System</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.uv.solvent}
-                        placeholder="e.g. 0.1M HCl / Methanol"
-                        onChange={(e) => setMethods({ ...methods, uv: { ...methods.uv, solvent: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Absorptivity (E1%)</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.uv.absorptivity}
-                        placeholder="e.g. 715"
-                        onChange={(e) => setMethods({ ...methods, uv: { ...methods.uv, absorptivity: e.target.value } })}
-                      />
-                    </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 text-xs">
+                  <div>
+                    <span className="block text-slate-500 font-mono">λmax:</span>
+                    <span className={getPlaceholderStyle(analytical.uv.lambdaMax)}>{renderFieldValue(analytical.uv.lambdaMax)}</span>
                   </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 text-xs">
-                    <div>
-                      <span className="block text-slate-500 font-mono">λmax:</span>
-                      <span className={getPlaceholderStyle(methods.uv.lambdaMax)}>{renderFieldValue(methods.uv.lambdaMax)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Solvent:</span>
-                      <span className={getPlaceholderStyle(methods.uv.solvent)}>{renderFieldValue(methods.uv.solvent)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Absorptivity:</span>
-                      <span className={getPlaceholderStyle(methods.uv.absorptivity)}>{renderFieldValue(methods.uv.absorptivity)}</span>
-                    </div>
+                  <div>
+                    <span className="block text-slate-500 font-mono">Solvent:</span>
+                    <span className={getPlaceholderStyle(analytical.uv.solvent)}>{renderFieldValue(analytical.uv.solvent)}</span>
                   </div>
-                )}
+                  <div>
+                    <span className="block text-slate-500 font-mono">Absorptivity:</span>
+                    <span className={getPlaceholderStyle(analytical.uv.absorptivity)}>{renderFieldValue(analytical.uv.absorptivity)}</span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -623,19 +393,9 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
               </h3>
               <div className="space-y-2">
                 <span className="block text-[11px] font-mono text-slate-500 uppercase tracking-wider font-semibold">Major Infrared Frequencies (cm⁻¹)</span>
-                {isEditing ? (
-                  <textarea
-                    rows={2}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                    placeholder="e.g. 3320 (N-H stretch), 1650 (C=O amide carbonyl stretch)..."
-                    value={methods.ftir.peaks}
-                    onChange={(e) => setMethods({ ...methods, ftir: { peaks: e.target.value } })}
-                  />
-                ) : (
-                  <CollapsibleTextBox>
-                    {renderFieldValue(methods.ftir.peaks)}
-                  </CollapsibleTextBox>
-                )}
+                <CollapsibleTextBox>
+                  {renderFieldValue(analytical.ftir.peaks)}
+                </CollapsibleTextBox>
               </div>
             </div>
 
@@ -647,36 +407,16 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <span className="block text-[11px] font-mono text-slate-500 uppercase tracking-wider font-semibold mb-1">¹H NMR Shifts & Multiplicities</span>
-                  {isEditing ? (
-                    <textarea
-                      rows={3}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                      placeholder="e.g. δ 2.1 (s, 3H, -CH3), δ 6.7 (d, 2H, Ar-H)..."
-                      value={methods.nmr1h.shifts}
-                      onChange={(e) => setMethods({ ...methods, nmr1h: { shifts: e.target.value } })}
-                    />
-                  ) : (
-                    <CollapsibleTextBox>
-                      {renderFieldValue(methods.nmr1h.shifts)}
-                    </CollapsibleTextBox>
-                  )}
+                  <CollapsibleTextBox>
+                    {renderFieldValue(analytical.nmr1h.shifts)}
+                  </CollapsibleTextBox>
                 </div>
 
                 <div>
                   <span className="block text-[11px] font-mono text-slate-500 uppercase tracking-wider font-semibold mb-1">¹³C NMR Chemical Shifts</span>
-                  {isEditing ? (
-                    <textarea
-                      rows={3}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                      placeholder="e.g. δ 24.3 (-CH3), δ 115.6 (Ar-CH), δ 168.9 (C=O)..."
-                      value={methods.nmr13c.shifts}
-                      onChange={(e) => setMethods({ ...methods, nmr13c: { shifts: e.target.value } })}
-                    />
-                  ) : (
-                    <CollapsibleTextBox>
-                      {renderFieldValue(methods.nmr13c.shifts)}
-                    </CollapsibleTextBox>
-                  )}
+                  <CollapsibleTextBox>
+                    {renderFieldValue(analytical.nmr13c.shifts)}
+                  </CollapsibleTextBox>
                 </div>
               </div>
             </div>
@@ -686,36 +426,16 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <span className="block text-[11px] font-mono text-slate-500 uppercase tracking-wider font-semibold mb-1">Mass Spectrum m/z Peaks</span>
-                  {isEditing ? (
-                    <textarea
-                      rows={2}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                      placeholder="Fragments, parent peak, adducts..."
-                      value={methods.massSpec.peaks}
-                      onChange={(e) => setMethods({ ...methods, massSpec: { ...methods.massSpec, peaks: e.target.value } })}
-                    />
-                  ) : (
-                    <CollapsibleTextBox>
-                      {renderFieldValue(methods.massSpec.peaks)}
-                    </CollapsibleTextBox>
-                  )}
+                  <CollapsibleTextBox>
+                    {renderFieldValue(analytical.massSpec.peaks)}
+                  </CollapsibleTextBox>
                 </div>
 
                 <div>
                   <span className="block text-[11px] font-mono text-slate-500 uppercase tracking-wider font-semibold mb-1">Raman Scattering Peaks</span>
-                  {isEditing ? (
-                    <textarea
-                      rows={2}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                      placeholder="Vibrational shift key bands..."
-                      value={methods.raman.peaks}
-                      onChange={(e) => setMethods({ ...methods, raman: { peaks: e.target.value } })}
-                    />
-                  ) : (
-                    <CollapsibleTextBox>
-                      {renderFieldValue(methods.raman.peaks)}
-                    </CollapsibleTextBox>
-                  )}
+                  <CollapsibleTextBox>
+                    {renderFieldValue(analytical.raman.peaks)}
+                  </CollapsibleTextBox>
                 </div>
               </div>
             </div>
@@ -730,38 +450,18 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
               <h3 className="text-sm font-semibold text-indigo-400 font-mono uppercase tracking-widest border-b border-slate-800/80 pb-2">
                 Thermal Profiles & DSC/TGA
               </h3>
-              {isEditing ? (
-                <textarea
-                  rows={3}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                  placeholder="e.g. Endothermic melting onset at 169°C, complete decomposition at..."
-                  value={methods.dscTga.thermalData}
-                  onChange={(e) => setMethods({ ...methods, dscTga: { thermalData: e.target.value } })}
-                />
-              ) : (
-                <CollapsibleTextBox>
-                  {renderFieldValue(methods.dscTga.thermalData)}
-                </CollapsibleTextBox>
-              )}
+              <CollapsibleTextBox>
+                {renderFieldValue(analytical.dscTga.thermalData)}
+              </CollapsibleTextBox>
             </div>
 
             <div className="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/10 space-y-4">
               <h3 className="text-sm font-semibold text-indigo-400 font-mono uppercase tracking-widest border-b border-slate-800/80 pb-2">
                 X-Ray Powder Diffraction (XRD)
               </h3>
-              {isEditing ? (
-                <textarea
-                  rows={3}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                  placeholder="e.g. Crystalline peaks at 2-theta values of 12.1, 15.6, 20.3, 24.5°..."
-                  value={methods.xrd.diffractionData}
-                  onChange={(e) => setMethods({ ...methods, xrd: { diffractionData: e.target.value } })}
-                />
-              ) : (
-                <CollapsibleTextBox>
-                  {renderFieldValue(methods.xrd.diffractionData)}
-                </CollapsibleTextBox>
-              )}
+              <CollapsibleTextBox>
+                {renderFieldValue(analytical.xrd.diffractionData)}
+              </CollapsibleTextBox>
             </div>
 
             {/* Dissolution Method */}
@@ -770,69 +470,24 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
                 In-Vitro dissolution testing
               </h3>
               <div className="space-y-3">
-                {isEditing ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Apparatus</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.dissolution.apparatus}
-                        placeholder="e.g. USP Apparatus II (Paddle)"
-                        onChange={(e) => setMethods({ ...methods, dissolution: { ...methods.dissolution, apparatus: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Medium</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.dissolution.medium}
-                        placeholder="e.g. pH 5.8 Phosphate Buffer"
-                        onChange={(e) => setMethods({ ...methods, dissolution: { ...methods.dissolution, medium: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Speed (RPM)</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.dissolution.speed}
-                        placeholder="e.g. 50 rpm"
-                        onChange={(e) => setMethods({ ...methods, dissolution: { ...methods.dissolution, speed: e.target.value } })}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono text-slate-500 uppercase font-semibold">Time Points</span>
-                      <input
-                        type="text"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                        value={methods.dissolution.time}
-                        placeholder="e.g. Q=80% at 30 min"
-                        onChange={(e) => setMethods({ ...methods, dissolution: { ...methods.dissolution, time: e.target.value } })}
-                      />
-                    </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div>
+                    <span className="block text-slate-500 font-mono">Apparatus:</span>
+                    <span className={getPlaceholderStyle(analytical.dissolution.apparatus)}>{renderFieldValue(analytical.dissolution.apparatus)}</span>
                   </div>
-                ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div>
-                      <span className="block text-slate-500 font-mono">Apparatus:</span>
-                      <span className={getPlaceholderStyle(methods.dissolution.apparatus)}>{renderFieldValue(methods.dissolution.apparatus)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Medium:</span>
-                      <span className={getPlaceholderStyle(methods.dissolution.medium)}>{renderFieldValue(methods.dissolution.medium)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Speed (RPM):</span>
-                      <span className={getPlaceholderStyle(methods.dissolution.speed)}>{renderFieldValue(methods.dissolution.speed)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-slate-500 font-mono">Time Points:</span>
-                      <span className={getPlaceholderStyle(methods.dissolution.time)}>{renderFieldValue(methods.dissolution.time)}</span>
-                    </div>
+                  <div>
+                    <span className="block text-slate-500 font-mono">Medium:</span>
+                    <span className={getPlaceholderStyle(analytical.dissolution.medium)}>{renderFieldValue(analytical.dissolution.medium)}</span>
                   </div>
-                )}
+                  <div>
+                    <span className="block text-slate-500 font-mono">Speed (RPM):</span>
+                    <span className={getPlaceholderStyle(analytical.dissolution.speed)}>{renderFieldValue(analytical.dissolution.speed)}</span>
+                  </div>
+                  <div>
+                    <span className="block text-slate-500 font-mono">Time Points:</span>
+                    <span className={getPlaceholderStyle(analytical.dissolution.time)}>{renderFieldValue(analytical.dissolution.time)}</span>
+                  </div>
+                </div>
               </div>
             </div>
           </>
@@ -846,19 +501,9 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
               <h3 className="text-sm font-semibold text-indigo-400 font-mono uppercase tracking-widest border-b border-slate-800/80 pb-2">
                 ICH Q2 Method Validation (LOD, LOQ, Linearity)
               </h3>
-              {isEditing ? (
-                <textarea
-                  rows={3}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                  placeholder="LOD, LOQ, Linearity range, system suitability parameters..."
-                  value={methods.validation.ichQ2}
-                  onChange={(e) => setMethods({ ...methods, validation: { ichQ2: e.target.value } })}
-                />
-              ) : (
-                <CollapsibleTextBox>
-                  {renderFieldValue(methods.validation.ichQ2)}
-                </CollapsibleTextBox>
-              )}
+              <CollapsibleTextBox>
+                {renderFieldValue(analytical.validation.ichQ2)}
+              </CollapsibleTextBox>
             </div>
 
             {/* Impurity Profile */}
@@ -866,19 +511,9 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
               <h3 className="text-sm font-semibold text-indigo-400 font-mono uppercase tracking-widest border-b border-slate-800/80 pb-2">
                 Impurity Profile & Related Substances
               </h3>
-              {isEditing ? (
-                <textarea
-                  rows={3}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                  placeholder="Identity and limits of standard related organic/inorganic impurities..."
-                  value={methods.impurityProfile.substances}
-                  onChange={(e) => setMethods({ ...methods, impurityProfile: { substances: e.target.value } })}
-                />
-              ) : (
-                <CollapsibleTextBox>
-                  {renderFieldValue(methods.impurityProfile.substances)}
-                </CollapsibleTextBox>
-              )}
+              <CollapsibleTextBox>
+                {renderFieldValue(analytical.impurityProfile.substances)}
+              </CollapsibleTextBox>
             </div>
 
             {/* Forced Degradation Studies */}
@@ -886,19 +521,9 @@ export default function TabAnalytical({ analytical, onUpdate, drugData }: TabAna
               <h3 className="text-sm font-semibold text-indigo-400 font-mono uppercase tracking-widest border-b border-slate-800/80 pb-2">
                 Forced Degradation (Stress Studies & degradation paths)
               </h3>
-              {isEditing ? (
-                <textarea
-                  rows={3}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                  placeholder="Acid, base, oxidation, thermal, photolytic stress conditions and degradation product findings..."
-                  value={methods.forcedDegradation.conditions}
-                  onChange={(e) => setMethods({ ...methods, forcedDegradation: { ...methods.forcedDegradation, conditions: e.target.value } })}
-                />
-              ) : (
-                <CollapsibleTextBox>
-                  {renderFieldValue(methods.forcedDegradation.conditions)}
-                </CollapsibleTextBox>
-              )}
+              <CollapsibleTextBox>
+                {renderFieldValue(analytical.forcedDegradation.conditions)}
+              </CollapsibleTextBox>
             </div>
           </>
         )}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Edit3, Save, CheckCircle, GraduationCap, Quote, Copy, ExternalLink, BookOpen, Landmark, Link } from "lucide-react";
+import { GraduationCap, Quote, CheckCircle, Copy, ExternalLink, BookOpen, Landmark, Link } from "lucide-react";
 import { DrugRegulatoryResearch } from "../types";
 import DataSourceBadge from "./DataSourceBadge";
 import CollapsibleTextBox from "./CollapsibleTextBox";
@@ -13,18 +13,8 @@ interface TabRegulatoryProps {
 type CitationStyle = "AMA" | "APA" | "Harvard" | "NLM";
 
 export default function TabRegulatory({ regulatory, genericName, onUpdate }: TabRegulatoryProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState<DrugRegulatoryResearch>({ ...regulatory });
-  const [savedNotice, setSavedNotice] = useState(false);
   const [citationStyle, setCitationStyle] = useState<CitationStyle>("AMA");
   const [copiedCitation, setCopiedCitation] = useState(false);
-
-  const handleSave = () => {
-    onUpdate(formData);
-    setIsEditing(false);
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 3000);
-  };
 
   const getPlaceholderStyle = (val: string) => {
     return val && val.trim().length > 0 ? "text-slate-200" : "text-slate-600 italic font-mono text-xs";
@@ -73,29 +63,6 @@ export default function TabRegulatory({ regulatory, genericName, onUpdate }: Tab
           </h2>
           <DataSourceBadge sources={["PubMed", "OpenFDA", "PharmaVerse", "PharmaDex", "PharmaVault"]} />
         </div>
-
-        <div className="flex items-center gap-3">
-          {savedNotice && (
-            <span className="text-xs text-emerald-400 font-mono flex items-center gap-1 animate-fadeIn">
-              <CheckCircle className="w-4.5 h-4.5" /> Saved regulatory data
-            </span>
-          )}
-          {isEditing ? (
-            <button
-              onClick={handleSave}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs sm:text-sm shadow-md cursor-pointer transition-all active:scale-95"
-            >
-              <Save className="w-4 h-4" /> Save Regulatory Details
-            </button>
-          ) : (
-            <button
-              onClick={() => setIsEditing(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white font-medium text-xs sm:text-sm cursor-pointer transition-all active:scale-95"
-            >
-              <Edit3 className="w-4 h-4 text-indigo-400" /> Edit Compliance Records
-            </button>
-          )}
-        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -112,117 +79,69 @@ export default function TabRegulatory({ regulatory, genericName, onUpdate }: Tab
               <div className="space-y-2 bg-slate-950 p-3.5 rounded-xl border border-slate-800 flex flex-col justify-between">
                 <div className="space-y-1.5">
                   <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">USP Monograph Reference</span>
-                  {isEditing ? (
-                    <input
-                      type="text"
-                      className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                      value={formData.monographUSP}
-                      placeholder="e.g. USP 43-NF 38, Page 1284"
-                      onChange={(e) => setFormData({ ...formData, monographUSP: e.target.value })}
-                    />
-                  ) : (
-                    <span className={`block font-mono text-xs ${getPlaceholderStyle(formData.monographUSP)}`}>
-                      {renderFieldValue(formData.monographUSP, "USP reference not specified")}
-                    </span>
-                  )}
+                  <span className={`block font-mono text-xs ${getPlaceholderStyle(regulatory.monographUSP)}`}>
+                    {renderFieldValue(regulatory.monographUSP, "USP reference not specified")}
+                  </span>
                 </div>
-                {!isEditing && (
-                  <a
-                    href="https://www.usp.org"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 text-center text-[10px] font-mono py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 transition-colors block"
-                  >
-                    Visit Official Site →
-                  </a>
-                )}
+                <a
+                  href="https://www.usp.org"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 text-center text-[10px] font-mono py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 transition-colors block"
+                >
+                  Visit Official Site →
+                </a>
               </div>
 
               <div className="space-y-2 bg-slate-950 p-3.5 rounded-xl border border-slate-800 flex flex-col justify-between">
                 <div className="space-y-1.5">
                   <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">BP Monograph Reference</span>
-                  {isEditing ? (
-                    <input
-                      type="text"
-                      className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                      value={formData.monographBP}
-                      placeholder="e.g. British Pharmacopoeia 2023 Vol 1"
-                      onChange={(e) => setFormData({ ...formData, monographBP: e.target.value })}
-                    />
-                  ) : (
-                    <span className={`block font-mono text-xs ${getPlaceholderStyle(formData.monographBP)}`}>
-                      {renderFieldValue(formData.monographBP, "BP reference not specified")}
-                    </span>
-                  )}
+                  <span className={`block font-mono text-xs ${getPlaceholderStyle(regulatory.monographBP)}`}>
+                    {renderFieldValue(regulatory.monographBP, "BP reference not specified")}
+                  </span>
                 </div>
-                {!isEditing && (
-                  <a
-                    href="https://www.pharmacopoeia.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 text-center text-[10px] font-mono py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 transition-colors block"
-                  >
-                    Visit Official Site →
-                  </a>
-                )}
+                <a
+                  href="https://www.pharmacopoeia.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 text-center text-[10px] font-mono py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 transition-colors block"
+                >
+                  Visit Official Site →
+                </a>
               </div>
 
               <div className="space-y-2 bg-slate-950 p-3.5 rounded-xl border border-slate-800 flex flex-col justify-between">
                 <div className="space-y-1.5">
                   <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">EP Monograph Reference</span>
-                  {isEditing ? (
-                    <input
-                      type="text"
-                      className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                      value={formData.monographEP}
-                      placeholder="e.g. Ph. Eur. 10th Edition compliant"
-                      onChange={(e) => setFormData({ ...formData, monographEP: e.target.value })}
-                    />
-                  ) : (
-                    <span className={`block font-mono text-xs ${getPlaceholderStyle(formData.monographEP)}`}>
-                      {renderFieldValue(formData.monographEP, "EP reference not specified")}
-                    </span>
-                  )}
+                  <span className={`block font-mono text-xs ${getPlaceholderStyle(regulatory.monographEP)}`}>
+                    {renderFieldValue(regulatory.monographEP, "EP reference not specified")}
+                  </span>
                 </div>
-                {!isEditing && (
-                  <a
-                    href="https://www.edqm.eu"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 text-center text-[10px] font-mono py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 transition-colors block"
-                  >
-                    Visit Official Site →
-                  </a>
-                )}
+                <a
+                  href="https://www.edqm.eu"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 text-center text-[10px] font-mono py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 transition-colors block"
+                >
+                  Visit Official Site →
+                </a>
               </div>
 
               <div className="space-y-2 bg-slate-950 p-3.5 rounded-xl border border-slate-800 flex flex-col justify-between">
                 <div className="space-y-1.5">
                   <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">IP Monograph Reference</span>
-                  {isEditing ? (
-                    <input
-                      type="text"
-                      className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                      value={formData.monographIP}
-                      placeholder="e.g. Indian Pharmacopoeia 2022 standards"
-                      onChange={(e) => setFormData({ ...formData, monographIP: e.target.value })}
-                    />
-                  ) : (
-                    <span className={`block font-mono text-xs ${getPlaceholderStyle(formData.monographIP)}`}>
-                      {renderFieldValue(formData.monographIP, "IP reference not specified")}
-                    </span>
-                  )}
+                  <span className={`block font-mono text-xs ${getPlaceholderStyle(regulatory.monographIP)}`}>
+                    {renderFieldValue(regulatory.monographIP, "IP reference not specified")}
+                  </span>
                 </div>
-                {!isEditing && (
-                  <a
-                    href="https://www.ipc.gov.in"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 text-center text-[10px] font-mono py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 transition-colors block"
-                  >
-                    Visit Official Site →
-                  </a>
-                )}
+                <a
+                  href="https://www.ipc.gov.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 text-center text-[10px] font-mono py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 hover:border-indigo-500/40 transition-colors block"
+                >
+                  Visit Official Site →
+                </a>
               </div>
             </div>
           </div>
@@ -237,16 +156,7 @@ export default function TabRegulatory({ regulatory, genericName, onUpdate }: Tab
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
                 <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider mb-1">Global Regulatory Approval</span>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                    value={formData.approvalStatus}
-                    onChange={(e) => setFormData({ ...formData, approvalStatus: e.target.value })}
-                  />
-                ) : (
-                  <span className="font-sans text-sm text-indigo-300 font-semibold">{formData.approvalStatus || "Approved"}</span>
-                )}
+                <span className="font-sans text-sm text-indigo-300 font-semibold">{regulatory.approvalStatus || "Approved"}</span>
               </div>
 
               <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex flex-col justify-between">
@@ -255,7 +165,7 @@ export default function TabRegulatory({ regulatory, genericName, onUpdate }: Tab
                   <span className="text-xs text-slate-400">Search matching trials on ClinicalTrials.gov</span>
                 </div>
                 <a
-                  href={formData.clinicalTrialsLink}
+                  href={regulatory.clinicalTrialsLink}
                   target="_blank"
                   rel="noreferrer"
                   className="mt-2.5 inline-flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-medium cursor-pointer"
@@ -275,36 +185,16 @@ export default function TabRegulatory({ regulatory, genericName, onUpdate }: Tab
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1 bg-slate-950 p-3.5 rounded-xl border border-slate-800">
                 <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">Patent Details & Orange Book filings</span>
-                {isEditing ? (
-                  <textarea
-                    rows={2}
-                    className="w-full bg-slate-900 border border-slate-800 rounded p-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                    value={formData.patentInfo}
-                    placeholder="Enter active patent IDs or expiration windows..."
-                    onChange={(e) => setFormData({ ...formData, patentInfo: e.target.value })}
-                  />
-                ) : (
-                  <CollapsibleTextBox>
-                    {formData.patentInfo}
-                  </CollapsibleTextBox>
-                )}
+                <CollapsibleTextBox>
+                  {regulatory.patentInfo || "Patent details not specified"}
+                </CollapsibleTextBox>
               </div>
 
               <div className="space-y-1 bg-slate-950 p-3.5 rounded-xl border border-slate-800">
                 <span className="block text-[10px] font-mono text-slate-500 uppercase tracking-wider font-semibold">Literature DOIs & Resources</span>
-                {isEditing ? (
-                  <textarea
-                    rows={2}
-                    className="w-full bg-slate-900 border border-slate-800 rounded p-2 text-xs text-slate-200 focus:border-indigo-500 outline-none"
-                    value={formData.doiLinks}
-                    placeholder="Specify external DOI links..."
-                    onChange={(e) => setFormData({ ...formData, doiLinks: e.target.value })}
-                  />
-                ) : (
-                  <CollapsibleTextBox>
-                    {formData.doiLinks}
-                  </CollapsibleTextBox>
-                )}
+                <CollapsibleTextBox>
+                  {regulatory.doiLinks || "Literature DOI links not specified"}
+                </CollapsibleTextBox>
               </div>
             </div>
           </div>

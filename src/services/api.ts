@@ -477,30 +477,63 @@ export async function fetchDrugData(drugName: string): Promise<FullDrugData> {
 
   if (missingFields.length > 0) {
     try {
-      const fallbackRes = await fetch("/api/gemini/pk-fallback", {
+      const apiKey = (import.meta as any).env.VITE_GEMINI_API_KEY || "";
+      const systemPrompt = `You are an expert clinical pharmacologist and pharmaceutical chemist. 
+You are given a drug's name and its chemical properties.
+Generate realistic, brief, and pharmacokinetically accurate descriptions for the requested pharmacokinetic (PK) and ADME fields that are missing or require expert estimation.
+
+Each description must be concise (1-2 sentences), scientifically accurate, and specific to the drug based on its chemical profile (molecular weight, LogP, functional groups, class).
+Do NOT use generic boilerplate language. Be specific.
+
+You must return a JSON object containing the values for the requested fields.
+Each value MUST be prefixed with "🤖 AI: ". For example: "🤖 AI: Well absorbed orally...".`;
+
+      const contents = `Drug Name: ${genericName}
+Properties: ${JSON.stringify({
+        molecularWeight: pubchemProps.MolecularWeight,
+        xLogP: pubchemProps.XLogP,
+        tpsa: pubchemProps.TPSA,
+        hBondDonors: pubchemProps.HBondDonorCount,
+        hBondAcceptors: pubchemProps.HBondAcceptorCount,
+        rotatableBonds: pubchemProps.RotatableBondCount,
+        heavyAtoms: pubchemProps.HeavyAtomCount,
+      })}
+Structure: ${JSON.stringify({
+        smiles: pubchemProps.CanonicalSMILES,
+        formula: pubchemProps.MolecularFormula,
+      })}
+Requested Fields: ${missingFields.join(", ")}`;
+
+      const fallbackRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          drugName: genericName,
-          properties: {
-            molecularWeight: pubchemProps.MolecularWeight,
-            xLogP: pubchemProps.XLogP,
-            tpsa: pubchemProps.TPSA,
-            hBondDonors: pubchemProps.HBondDonorCount,
-            hBondAcceptors: pubchemProps.HBondAcceptorCount,
-            rotatableBonds: pubchemProps.RotatableBondCount,
-            heavyAtoms: pubchemProps.HeavyAtomCount,
-          },
-          structure: {
-            smiles: pubchemProps.CanonicalSMILES,
-            formula: pubchemProps.MolecularFormula,
-          },
-          missingFields,
-        }),
+          contents: [{ parts: [{ text: `${systemPrompt}\n\n${contents}` }] }],
+          generationConfig: {
+            temperature: 0.2,
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                absorption: { type: "STRING" },
+                distribution: { type: "STRING" },
+                metabolism: { type: "STRING" },
+                excretion: { type: "STRING" },
+                halfLife: { type: "STRING" },
+                proteinBinding: { type: "STRING" },
+                bioavailability: { type: "STRING" },
+                volumeOfDistribution: { type: "STRING" },
+                pbpkNotes: { type: "STRING" },
+              }
+            }
+          }
+        })
       });
 
       if (fallbackRes.ok) {
-        const fallbacks = await fallbackRes.json();
+        const data = await fallbackRes.json();
+        const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        const fallbacks = JSON.parse(jsonText);
         for (const key of missingFields) {
           if (fallbacks[key] && typeof fallbacks[key] === "string" && fallbacks[key].trim().length > 0) {
             pk[key] = fallbacks[key];

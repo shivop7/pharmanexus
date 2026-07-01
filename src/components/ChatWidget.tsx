@@ -90,21 +90,27 @@ export default function ChatWidget({ drugData }: ChatWidgetProps) {
     setIsLoading(true);
 
     try {
-      // Map message history to standard API format: { role: "user" | "model", content: string }
-      const apiMessages = updatedHistory.map((m) => ({
+      const apiKey = (import.meta as any).env.VITE_GEMINI_API_KEY || "";
+      const systemPrompt = `You are PharmaNexus AI Assistant, a pharmaceutical expert. You have been given complete data about ${drugName} including its chemical properties, pharmacology, mechanisms, indications, and analytical data. Answer all questions about this drug accurately and concisely based on this data. If asked something outside this drug's data, say you can only answer questions about ${drugName} on this page. Here is the complete reference data for ${drugName}: ${JSON.stringify(drugData)}`;
+
+      const contents = updatedHistory.map((m) => ({
         role: m.role === "assistant" ? "model" : "user",
-        content: m.content
+        parts: [{ text: m.content }]
       }));
 
-      const res = await fetch("/api/gemini/chat", {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          messages: apiMessages,
-          drugData: drugData,
-          drugName: drugName
+          contents: contents,
+          systemInstruction: {
+            parts: [{ text: systemPrompt }]
+          },
+          generationConfig: {
+            temperature: 0.3,
+          }
         })
       });
 
@@ -113,11 +119,12 @@ export default function ChatWidget({ drugData }: ChatWidgetProps) {
       }
 
       const data = await res.json();
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated";
       
       const assistantMsg: Message = {
         id: crypto.randomUUID(),
         role: "assistant",
-        content: data.text,
+        content: text,
         timestamp: new Date()
       };
 

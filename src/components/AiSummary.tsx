@@ -75,20 +75,29 @@ export default function AiSummary({ drugData }: AiSummaryProps) {
           pharmacology: drugData.pharmacology.description
         };
 
-        const res = await fetch("/api/gemini/summary", {
+        const systemPrompt = "You are PharmaNexus AI, a pharmaceutical expert assistant. Given the following drug data, generate a structured summary with exactly 4 sections: 1) Quick Overview: 2-3 sentences explaining what this drug is in plain English. 2) Clinical Snapshot: What conditions it treats, how it works in the body. 3) Key Warnings: The 3 most important safety considerations. 4) Research Note: One interesting pharmacological or clinical fact about this drug. Keep each section concise — maximum 3 sentences each. Format as clean readable paragraphs, no bullet points.";
+
+        const apiKey = (import.meta as any).env.VITE_GEMINI_API_KEY || "";
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ drugData: payload }),
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `${systemPrompt}\n\nDrug Data:\n${JSON.stringify(payload)}` }] }],
+            generationConfig: {
+              temperature: 0.2,
+            },
+          }),
         });
 
         if (!res.ok) {
-          throw new Error("Failed to generate AI summary from server");
+          throw new Error("Failed to generate AI summary from Gemini API");
         }
 
         const data = await res.json();
-        const parsed = parseSummaryText(data.text);
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const parsed = parseSummaryText(text);
 
         // Save to cache
         sessionStorage.setItem(cacheKey, JSON.stringify(parsed));

@@ -60,6 +60,68 @@ function getBioavailabilityNum(bioavailStr: string): number {
   return match ? parseInt(match[1], 10) : 0;
 }
 
+function renderMarkdown(text: string): string {
+  if (!text) return "";
+
+  // Normalize newlines
+  let html = text.replace(/\r\n/g, "\n");
+
+  // Replace **text** with <strong>text</strong>
+  html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+
+  // Replace ### text with <h3>text</h3>
+  html = html.replace(/^### (.*?)$/gm, '<h3 style="font-size: 0.85rem; color: #64FFDA; font-weight: 700; margin-top: 16px; margin-bottom: 8px; display: block;">$1</h3>');
+
+  // Replace ## text with <h2>text</h2> styled similarly
+  html = html.replace(/^## (.*?)$/gm, '<h2 style="font-size: 0.85rem; color: #64FFDA; font-weight: 700; margin-top: 16px; margin-bottom: 8px; display: block;">$1</h2>');
+
+  // Replace --- with <hr> styled with border-color #233554
+  html = html.replace(/^---$/gm, '<hr style="border-color: #233554; margin: 16px 0;" />');
+
+  // Replace lines starting with * or - with <li>text</li> wrapped in <ul>
+  const lines = html.split("\n");
+  const resultLines: string[] = [];
+  let inList = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (trimmed.startsWith("* ") || trimmed.startsWith("- ")) {
+      if (!inList) {
+        resultLines.push('<ul style="list-style-type: disc; padding-left: 20px; margin-bottom: 12px; margin-top: 8px;">');
+        inList = true;
+      }
+      const itemContent = trimmed.substring(2);
+      resultLines.push(`<li style="margin-bottom: 4px;">${itemContent}</li>`);
+    } else {
+      if (inList) {
+        resultLines.push("</ul>");
+        inList = false;
+      }
+      resultLines.push(line);
+    }
+  }
+  if (inList) {
+    resultLines.push("</ul>");
+  }
+
+  html = resultLines.join("\n");
+
+  // Replace \n\n with </p><p> to create paragraph breaks
+  const blocks = html.split(/\n\n+/);
+  const wrappedBlocks = blocks.map(block => {
+    const trimmed = block.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("<h2") || trimmed.startsWith("<h3") || trimmed.startsWith("<ul") || trimmed.startsWith("<hr")) {
+      return trimmed;
+    }
+    return `<p style="margin-bottom: 12px; line-height: 1.6;">${trimmed}</p>`;
+  });
+
+  return wrappedBlocks.join("\n");
+}
+
 interface DrugSearchInputProps {
   label: string;
   placeholder: string;
@@ -296,21 +358,49 @@ export default function CompareDrugs() {
     setAiLoading(true);
     setAiResult(null);
     setAiError(null);
-
     try {
-      const res = await fetch("/api/gemini/compare", {
+      const prompt = `You are a clinical pharmacologist. Compare these two drugs and provide a structured analysis:
+
+Drug A: ${drugA.overview.genericName}
+- Drug Class: ${drugA.overview.drugClass || "N/A"}
+- Mechanism: ${drugA.pharmacology.mechanismOfAction || "N/A"}
+- Indications: ${drugA.pharmacology.indications || "N/A"}
+- Half-life: ${drugA.pk.halfLife || "N/A"}
+- Bioavailability: ${drugA.pk.bioavailability || "N/A"}
+- Protein Binding: ${drugA.pk.proteinBinding || "N/A"}
+- Adverse Effects: ${drugA.pharmacology.adverseEffects || "N/A"}
+- Pregnancy Category: ${drugA.pharmacology.pregnancyCategory || "N/A"}
+
+Drug B: ${drugB.overview.genericName}
+- Drug Class: ${drugB.overview.drugClass || "N/A"}
+- Mechanism: ${drugB.pharmacology.mechanismOfAction || "N/A"}
+- Indications: ${drugB.pharmacology.indications || "N/A"}
+- Half-life: ${drugB.pk.halfLife || "N/A"}
+- Bioavailability: ${drugB.pk.bioavailability || "N/A"}
+- Protein Binding: ${drugB.pk.proteinBinding || "N/A"}
+- Adverse Effects: ${drugB.pharmacology.adverseEffects || "N/A"}
+- Pregnancy Category: ${drugB.pharmacology.pregnancyCategory || "N/A"}
+
+Provide a structured comparison covering: 1) Key similarities, 2) Key differences, 3) Clinical preference — when to choose Drug A over Drug B and vice versa, 4) Safety comparison. Keep it concise and clinically focused.`;
+
+      const apiKey = (import.meta as any).env.VITE_GEMINI_API_KEY || "";
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ drugA, drugB })
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.2
+          }
+        })
       });
-      if (!res.ok) {
-        throw new Error("Failed to compile AI comparison from pharmaceutical endpoints.");
-      }
-      const data = await res.json();
-      setAiResult(data.text);
+      if (!response.ok) throw new Error("AI comparison request failed");
+      const data = await response.json();
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated";
+      setAiResult(text);
     } catch (err: any) {
       console.error("AI Compare error:", err);
-      setAiError(err.message || "An unexpected error occurred during AI analysis.");
+      setAiError("AI comparison failed. Please try again.");
     } finally {
       setAiLoading(false);
     }
@@ -503,15 +593,33 @@ export default function CompareDrugs() {
                 className="overflow-hidden"
               >
                 {aiResult && (
-                  <div className="p-6 rounded-2xl border border-indigo-500/20 bg-indigo-950/10 text-slate-200 text-xs sm:text-sm leading-relaxed space-y-4 shadow-inner relative">
-                    <div className="absolute top-4 right-4 text-indigo-400">
+                  <div className="rounded-2xl border border-indigo-500/20 bg-indigo-950/10 text-slate-200 text-xs sm:text-sm leading-relaxed shadow-inner relative overflow-hidden">
+                    <style dangerouslySetInnerHTML={{ __html: `
+                      .custom-scrollbar::-webkit-scrollbar {
+                        width: 6px;
+                      }
+                      .custom-scrollbar::-webkit-scrollbar-track {
+                        background: transparent;
+                      }
+                      .custom-scrollbar::-webkit-scrollbar-thumb {
+                        background: #233554;
+                        border-radius: 9999px;
+                      }
+                      .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+                        background: #64FFDA;
+                      }
+                    `}} />
+                    <div className="absolute top-4 right-4 text-[#64FFDA]">
                       <Check className="w-5 h-5" />
                     </div>
-                    <p className="font-medium font-sans pr-6 text-slate-300">
-                      {aiResult}
-                    </p>
-                    <div className="text-[10px] font-mono text-indigo-400 border-t border-indigo-900/40 pt-2 flex items-center gap-1">
-                      <Sparkles className="w-3 h-3" /> Report generated in real-time by PharmaNexus AI via Gemini 3.5 Flash
+                    <div className="max-h-[400px] overflow-y-auto custom-scrollbar p-5 pr-10">
+                      <div 
+                        className="font-medium font-sans text-slate-300"
+                        dangerouslySetInnerHTML={{ __html: renderMarkdown(aiResult) }}
+                      />
+                    </div>
+                    <div className="text-[10px] font-mono text-indigo-400 border-t border-indigo-900/40 py-2.5 px-5 flex items-center gap-1 bg-indigo-950/20 rounded-b-2xl">
+                      <Sparkles className="w-3 h-3 text-[#64FFDA]" /> Report generated in real-time by PharmaNexus AI via Gemini 3.5 Flash
                     </div>
                   </div>
                 )}
