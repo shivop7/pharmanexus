@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, FormEvent } from "react";
 import { MessageSquare, Send, X, Trash2, Bot, Sparkles, HelpCircle } from "lucide-react";
 import { FullDrugData } from "../types";
+import { callGeminiApi } from "../services/geminiApi";
 
 interface ChatWidgetProps {
   drugData: FullDrugData;
@@ -98,12 +99,8 @@ export default function ChatWidget({ drugData }: ChatWidgetProps) {
         parts: [{ text: m.content }]
       }));
 
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+      const data = await callGeminiApi(
+        {
           contents: contents,
           systemInstruction: {
             parts: [{ text: systemPrompt }]
@@ -111,14 +108,10 @@ export default function ChatWidget({ drugData }: ChatWidgetProps) {
           generationConfig: {
             temperature: 0.3,
           }
-        })
-      });
+        },
+        apiKey
+      );
 
-      if (!res.ok) {
-        throw new Error("Chat response failed");
-      }
-
-      const data = await res.json();
       const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated";
       
       const assistantMsg: Message = {

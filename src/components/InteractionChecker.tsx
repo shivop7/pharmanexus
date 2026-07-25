@@ -20,6 +20,7 @@ import {
   BookOpen
 } from "lucide-react";
 import { fetchAutocompleteSuggestions } from "../services/api";
+import { callGeminiApi } from "../services/geminiApi";
 import { motion, AnimatePresence } from "motion/react";
 
 interface InteractionResult {
@@ -180,12 +181,8 @@ export default function InteractionChecker() {
       const systemPrompt = "You are a clinical pharmacologist. Analyze potential drug-drug interactions between the following drugs: " + drugs.join(", ") + ". For each pair, classify the interaction as: Severe (avoid combination), Moderate (use with caution), Minor (monitor), or No known interaction. Explain the mechanism of each significant interaction in 1-2 sentences.";
       const contents = `Drugs to analyze: ${drugs.join(", ")}\n\nReference FDA Drug-Drug Interaction Info from Label queries:\n${JSON.stringify(fdaData)}`;
 
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+      const resJson = await callGeminiApi(
+        {
           contents: [{ parts: [{ text: `${systemPrompt}\n\n${contents}` }] }],
           generationConfig: {
             temperature: 0.2,
@@ -213,14 +210,10 @@ export default function InteractionChecker() {
               required: ["interactions"]
             },
           }
-        }),
-      });
+        },
+        apiKey
+      );
 
-      if (!res.ok) {
-        throw new Error("Failed to process request with AI clinical pharmacology model.");
-      }
-
-      const resJson = await res.json();
       const text = resJson.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
       const parsed = JSON.parse(text);
       if (parsed && Array.isArray(parsed.interactions)) {

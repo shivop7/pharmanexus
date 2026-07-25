@@ -3,6 +3,7 @@ import { HelpCircle, Columns, Eye, Sparkles, Bot, AlertCircle, FlaskConical } fr
 import { DrugAnalytical, FullDrugData } from "../types";
 import DataSourceBadge from "./DataSourceBadge";
 import CollapsibleTextBox from "./CollapsibleTextBox";
+import { callGeminiApi } from "../services/geminiApi";
 
 interface TabAnalyticalProps {
   analytical: DrugAnalytical;
@@ -171,24 +172,16 @@ You must generate exactly 3 sections:
 
 Keep each section detailed, highly technical, and formatted as continuous text paragraphs. Use LaTeX-like syntax for chemical formulas or symbols where appropriate.`;
 
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
+      const data = await callGeminiApi(
+        {
           contents: [{ parts: [{ text: `${systemPrompt}\n\nDrug Data:\n${JSON.stringify(payload)}` }] }],
           generationConfig: {
             temperature: 0.2
           }
-        })
-      });
+        },
+        apiKey
+      );
 
-      if (!res.ok) {
-        throw new Error("Failed to contact suggestion server");
-      }
-
-      const data = await res.json();
       const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
       const parsed = parseSuggestionsText(text);
       

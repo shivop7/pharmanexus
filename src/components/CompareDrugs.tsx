@@ -20,6 +20,7 @@ import {
 import { fetchAutocompleteSuggestions, fetchDrugData } from "../services/api";
 import { FullDrugData } from "../types";
 import { motion, AnimatePresence } from "motion/react";
+import { callGeminiApi } from "../services/geminiApi";
 
 // Helper to estimate listed adverse effects count
 function getAdverseEffectsCount(adverseEffects: string): number {
@@ -384,18 +385,15 @@ Drug B: ${drugB.overview.genericName}
 Provide a structured comparison covering: 1) Key similarities, 2) Key differences, 3) Clinical preference — when to choose Drug A over Drug B and vice versa, 4) Safety comparison. Keep it concise and clinically focused.`;
 
       const apiKey = (import.meta as any).env.VITE_GEMINI_API_KEY || "";
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const data = await callGeminiApi(
+        {
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
             temperature: 0.2
           }
-        })
-      });
-      if (!response.ok) throw new Error("AI comparison request failed");
-      const data = await response.json();
+        },
+        apiKey
+      );
       const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated";
       setAiResult(text);
     } catch (err: any) {
